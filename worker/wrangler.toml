@@ -1,0 +1,28 @@
+name = "heads-up"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+# icon for the TON Connect manifest, bundled as bytes
+[[rules]]
+type = "Data"
+globs = ["**/*.png"]
+
+[[durable_objects.bindings]]
+name = "DEVICE"
+class_name = "DeviceHub"
+
+[[durable_objects.bindings]]
+name = "DIRECTORY"
+class_name = "Directory"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DeviceHub", "Directory"]
+
+[vars]
+DAILY_CAP_USD = "500"
+# demo conversion: $100 preset -> 0.1 testnet GRAM
+DEMO_GRAM_PER_USD = "0.001"
+# "stonfi" = real swap on the STON.fi v2.1 testnet router; "transfer" = plain testnet transfer
+EXECUTOR = "stonfi"

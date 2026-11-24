@@ -1,0 +1,86 @@
+// Telegram bot: commands plus CA routing.
+//   DM:    /start, /pair <code>, /wallet (/topup), /withdraw [address], or any text with a CA
+//   group: /watch, /unwatch (by a paired user), then any CA posted there reaches their glasses
+import { findCAs, fmtGram, shortAddr } from '@hu/shared'
+import { deviceHub, directory, publicUrl, type Env } from './env'
+import { reply, textOf, displayName, seenIn, type TgMessage, type TgUpdate } from './telegram'
+
+const MAX_CAS_PER_MESSAGE = 3
+const NOT_PAIRED = 'Not paired yet. Open Heads Up on your G2 and send /pair <code>.'
+const START = 'Heads Up puts any contract address on your Even G2.\n\n1. Open the app on your glasses\n2. Send /pair <code> shown there\n3. Forward or paste a CA here, or add me to a group you admin and send /watch'
+
+export async function handleUpdate(env: Env, update: TgUpdate): Promise<void> {
+  const m = update.message ?? update.channel_post
+  if (!m) return
+  const text = textOf(m).trim()
+  const handled = m.chat.type === 'private' ? await dmCommand(env, m, text) : await groupCommand(env, m, text)
+  if (!handled) await routeCAs(env, m, text)
+}
+
+async function dmCommand(env: Env, m: TgMessage, text: string): Promise<boolean> {
+  const from = m.from
+  if (!from) return false
+  const chat = m.chat.id
+  const dir = directory(env)
+
+  if (/^\/start\b/.test(text)) return reply(env, chat, START).then(() => true)
+
+  const pair = text.match(/^\/pair\s+(\d{6})\b/)
+  if (pair) {
+    const deviceId = await dir.redeemCode(pair[1], from.id)
+    if (!deviceId) return reply(env, chat, 'That code is unknown or expired. Reopen the app for a fresh one.').then(() => true)
+    await deviceHub(env, deviceId).markPaired(displayName(from))
+    await reply(env, chat, 'Paired ✓\nForward or paste a CA here, or add me to a group you admin and send /watch.\nFund your glasses from Gram Wallet: /wallet')
+    return true
+  }
+
+  const wallet = text.match(/^\/(wallet|topup|withdraw)\b\s*(\S+)?/)
+  if (wallet) {
+    const deviceId = await dir.deviceOf(from.id)
+    if (!deviceId) return reply(env, chat, NOT_PAIRED).then(() => true)
+    const hub = deviceHub(env, deviceId)
+    if (wallet[1] === 'withdraw') return reply(env, chat, await hub.withdraw(wallet[2])).then(() => true)
+    const w = await hub.wallet()
+    if (!w) return reply(env, chat, 'No buy wallet on this server (DRY RUN mode).').then(() => true)
+    const token = await dir.topupToken(deviceId)
+    const back = w.funder ? ` to ${shortAddr(w.funder)}` : ''
+    await reply(
+      env, chat,
+      `Glasses buy wallet (TON testnet)\n${w.address}\nBalance: ${fmtGram(w.balance)} GRAM\n\nThe glasses can only spend what's in here. Top up once from Gram Wallet; /withdraw sends the rest back${back}.`,
+      { text: 'Top up from Gram Wallet', url: `${publicUrl(env)}/topup?t=${token}` },
+    )
+    return true
+  }
+  return false
+}
+
+async function groupCommand(env: Env, m: TgMessage, text: string): Promise<boolean> {
+  const cmd = text.match(/^\/(watch|unwatch)\b/)
+  if (!cmd || !m.from) return false
+  const deviceId = await directory(env).deviceOf(m.from.id)
+  if (!deviceId) return reply(env, m.chat.id, 'DM me first to pair your glasses.').then(() => true)
+  await directory(env).setWatching(m.chat.id, deviceId, cmd[1] === 'watch')
+  return true
+}
+
+async function routeCAs(env: Env, m: TgMessage, text: string): Promise<void> {
+  const cas = findCAs(text, MAX_CAS_PER_MESSAGE)
+  if (cas.length === 0) return
+  const dm = m.chat.type === 'private'
+  const dir = directory(env)
+  let targets: string[]
+  if (dm) {
+    const own = m.from ? await dir.deviceOf(m.from.id) : null
+    if (!own) return reply(env, m.chat.id, NOT_PAIRED)
+    targets = [own]
+  } else {
+    targets = await dir.watchers(m.chat.id)
+  }
+  const where = seenIn(m)
+  for (const deviceId of targets) {
+    for (const ca of cas) {
+      const r = await deviceHub(env, deviceId).addSighting(ca, where)
+      if (dm) await reply(env, m.chat.id, `→ glasses: ${r.symbol} · ${r.flags ? `${r.flags} flags` : 'no flags'}`)
+    }
+  }
+}

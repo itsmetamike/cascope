@@ -1,0 +1,114 @@
+# Heads Up
+
+**A contract address lands in Telegram. Your Even G2 shows the chart, the facts and the rug flags. You buy with a gesture, from a wallet you funded once with Gram Wallet.**
+
+Track: Gram Wallet (TON). Also entered for Best Telegram.
+
+![card](shots/03_card_clean.png)
+
+## Problem
+
+Token calls arrive in Telegram all day. Checking one means taking the phone out, opening a terminal bot, pasting the address and reading a wall of numbers. Most calls die in that gap, and the ones people act on in a hurry are often rugs.
+
+## Who it's for
+
+People in TON trading groups and call channels who already forward CAs to bots, and who want to glance and decide instead of stopping what they're doing.
+
+## How it works
+
+```
+Telegram ──forward / paste CA──▶ @HeadsUp bot ──webhook──▶ Cloudflare Worker
+                                                            │ find CA (regex + TON checksum, no AI)
+                                                            │ facts: TonAPI + GeckoTerminal (read-only)
+                                                            │ rug flags (fixed thresholds)
+                                                            ▼
+                                       DeviceHub Durable Object (one per pair of glasses)
+                                                            │ WebSocket
+                                                            ▼
+                         Even Realities app WebView (app/) ──BLE──▶ G2: chart + stats + actions
+                                                            │ double-tap / hold
+                                                            ▼
+                         per-device buy wallet ──STON.fi swap──▶ TON testnet
+                                    ▲
+     Gram Wallet ──TON Connect (bot Mini App, /wallet)──┘   one top-up = the spending limit
+```
+
+| On the glasses | |
+|---|---|
+| Pair | open the app, send the `/pair 123456` it shows to the bot |
+| Card | 24-candle chart (hollow up, solid down, ▲ where it first reached you), then symbol · chain · pool age, price, mcap, liquidity, holders, top-10 share, mint state, flags, where you saw it |
+| Swipe | $25 / $100 / $250; swiping past $250 opens the next queued card |
+| Double-tap | buy, only when there are no flags |
+| Hold ≥ 0.7 s | buy past flags, on purpose |
+| Tap | full-screen 48-candle chart |
+
+**Rug flags:** mint still on, top 10 > 50%, admin holds > 10%, liquidity < $5K, pool < 10 min old, < 50 holders, ticker copied from a known token, no market data.
+
+**Chains:** TON cards can buy (testnet). Solana and Ethereum CAs get read-only cards, because Gram Wallet only transacts on TON.
+
+**Telegram:** DM the bot a CA (forwarded or pasted), or add it to a group you admin and send `/watch` (`/unwatch` to stop). `/wallet` shows the buy wallet with a **Top up from Gram Wallet** button, and `/withdraw [address]` sends everything back.
+
+## Gram Wallet: funds once, the glasses spend
+
+Gram Wallet runs `tg-wallet-v1`, which has no extensions, so it can't approve a capped spender. Heads Up uses a small wallet per pair of glasses instead:
+
+1. Each pair of glasses gets its own W5 **buy wallet**. Its key is derived in the Worker from `BUY_WALLET_SECRET` plus the device id, and never reaches the phone, the glasses or the `.ehpk`.
+2. `/wallet` → **Top up from Gram Wallet** opens a Mini App that connects Gram Wallet over **TON Connect** and sends one transfer. The link carries a random token, never the device id.
+3. The glasses spend only what's in that wallet, with no phone in the loop. A $500/day limit applies on top.
+4. `/withdraw` returns everything to the address that funded it, read from the chain (never from the page).
+
+## Safety
+
+- **Testnet only.** Buys are real swaps on the STON.fi v2.1 testnet router. Mainnet tokens don't exist on testnet, so every buy swaps into TesREED, a testnet jetton standing in for the card's token.
+- **Bounded spend:** the top-up, preset sizes, a daily limit, a hold gesture for flagged tokens, and `/withdraw` at any time.
+- **Bot only, no AI on messages.** No user-account sessions (Telegram API Terms 2.3, 3.3). CA detection is regex plus checksum (Terms 1.5).
+- **No secrets in the app.** The glasses app talks only to the Worker, which is whitelisted in `app.json`.
+
+## Run it locally
+
+Needs Node 22+ and Python 3 with Pillow (for screenshots).
+
+```bash
+npm install
+npm test                                          # unit tests (shared/)
+npm run typecheck                                 # worker types
+printf 'DEV_MODE=1\nTG_WEBHOOK_SECRET=devsecret\n' > worker/.dev.vars
+node scripts/new-testnet-wallet.mjs               # adds the buy-wallet seed to worker/.dev.vars
+npm run dev:worker                                # http://127.0.0.1:8787
+npm run e2e                                       # headless: pairing, wallet, card, buy gates, groups
+npm run dev:app                                   # G2 app on :5173
+npm run sim                                       # Even Hub simulator, automation on :9898
+npm run e2e:sim                                   # drives the simulator, screenshots to shots/
+```
+
+`DEV_MODE=1` turns on `POST /dev/update`, which runs a fake Telegram update and returns the bot's replies, so the whole flow runs without a bot token. Without a buy-wallet seed, buys answer `DRY RUN`.
+
+To fund a buy wallet, send `/wallet` to the bot (or read `wallet.address` in the app's `hello`), then use the top-up page with a testnet wallet or the faucet `@testgiver_ton_bot`. Each swap costs the offer (size × `DEMO_GRAM_PER_USD`) plus ~0.31 GRAM router gas. `EXECUTOR=transfer` sends a plain testnet transfer instead of a swap. Set `TONCENTER_KEY` for real use: keyless toncenter allows ~1 request/s.
+
+## Deploy
+
+1. Create the bot with @BotFather.
+2. `cd worker && npx wrangler secret put` for `TG_BOT_TOKEN`, `TG_WEBHOOK_SECRET`, `BUY_WALLET_SECRET` and `TONCENTER_KEY`. Set the `PUBLIC_URL` var to the worker URL so the top-up button opens as a Mini App.
+3. `npx wrangler deploy`, then point the webhook at it: `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<worker>/tg/webhook&secret_token=<SECRET>`
+4. Put the worker URL in `app/app.json` (network whitelist), then `cd app && VITE_HU_BACKEND=https://<worker> npx vite build && npx evenhub pack app.json dist`
+
+## Layout
+
+```
+shared/   CA detection, token model, rug rules, buy gate, formatting, protocol (+ tests)
+worker/   Cloudflare Worker: bot, Directory + DeviceHub Durable Objects, market data, TON buy wallet, top-up Mini App
+app/      G2 app (Vite + Even Hub SDK): glasses pages, chart renderer, gestures, socket
+scripts/  e2e-worker, e2e-sim, new-testnet-wallet, make-icon
+docs/     submission text, demo script, API feature requests, open items
+```
+
+## Tested
+
+- Unit: 16 tests (CA detection, rug rules, buy gate, formatting).
+- Worker e2e: 29 checks, including a real TON card (NOT) built in ~0.75 s from TonAPI + GeckoTerminal with no API keys.
+- Simulator: every page and gesture, screenshots in `shots/`.
+- **Not yet tested:** a funded swap settling on testnet, a real Gram Wallet top-up through TON Connect, and image timing on real G2 hardware (the docs say ~800 ms for a full screen; the card sends 2 of 4 tiles).
+
+## Built during the hackathon
+
+Everything in this repo was written during build week (Nov 23–29). Before Nov 23 I prototyped the idea: a simulator spike of the glasses card and a reference build used to research the APIs (Even Hub SDK, TON Connect, STON.fi testnet, Gram Wallet). This repo was written fresh, using that prototype as a design reference. Open-source libraries: `@evenrealities/even_hub_sdk`, `@ton/core`, `@ton/ton`, `@ton/crypto`, `@ston-fi/sdk`, `@tonconnect/ui`, Vite, Wrangler, Vitest.

@@ -1,0 +1,50 @@
+// The slice of the Telegram Bot API we use, in webhook mode. Bot only: no user-account
+// sessions. People forward or paste CAs to the bot, or add it to groups they admin.
+import type { Env } from './env'
+
+export interface TgUser { id: number; username?: string; first_name?: string }
+export interface TgChat { id: number; type: 'private' | 'group' | 'supergroup' | 'channel'; title?: string }
+export interface TgMessage {
+  message_id: number
+  from?: TgUser
+  chat: TgChat
+  text?: string
+  caption?: string
+  forward_origin?: { type: string; chat?: { title?: string }; sender_user?: { username?: string } }
+}
+export interface TgUpdate { update_id: number; message?: TgMessage; channel_post?: TgMessage }
+
+export interface LinkButton { text: string; url: string }
+
+export async function reply(env: Env, chatId: number, body: string, button?: LinkButton): Promise<void> {
+  env.outbox?.push(button ? `${body}\n[${button.text}](${button.url})` : body)
+  if (!env.TG_BOT_TOKEN) {
+    console.log(`[bot, no token] ${chatId}: ${body}`)
+    return
+  }
+  // An https link opens inside Telegram as a Mini App; anything else is a plain link.
+  const key = button?.url.startsWith('https://') ? { text: button.text, web_app: { url: button.url } } : button
+  const res = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendMessage`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: chatId,
+      text: body,
+      link_preview_options: { is_disabled: true },
+      reply_markup: key ? { inline_keyboard: [[key]] } : undefined,
+    }),
+  })
+  if (!res.ok) console.error('sendMessage', res.status, (await res.text()).slice(0, 200))
+}
+
+export const textOf = (m: TgMessage) => m.text ?? m.caption ?? ''
+
+export const displayName = (u: TgUser) => (u.username ? '@' + u.username : u.first_name ?? String(u.id))
+
+/** Where a CA was seen: the forwarded channel or user, else this chat. */
+export function seenIn(m: TgMessage): string {
+  const o = m.forward_origin
+  if (o?.chat?.title) return o.chat.title
+  if (o?.sender_user?.username) return '@' + o.sender_user.username
+  return m.chat.type === 'private' ? 'you' : m.chat.title ?? 'group'
+}
