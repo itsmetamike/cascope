@@ -14,7 +14,7 @@
 
 | t | Picture | Voice |
 |---|---|---|
-| 0:00 | Black. Pixel type: `CASCOPE`, then `spot it · rug-check it · buy it`. Scanlines. | (none) |
+| 0:00 | Black. The kaiju stomps in, DESTRUCTION meter fills, then pixel type: `CASCOPE` · `spot it · rug-check it · buy it`. Scanlines. | (none) |
 | 0:04 | 2–3 s orbit of the G2-style frame; the right lens glows green. | "This is CAScope, on Even G2." |
 | 0:07 | Phone: a call group scrolling with token addresses. | "Token calls hit Telegram all day. Checking one means phone out, paste, squint." |
 | 0:12 | Phone face down on a table. In the watched group (shown small, corner inset), someone posts a token address. One second later, full-bleed lens: the NOT card. Callouts on the ▲ first-seen marker, holders, top-10 share, "no flags". | "Add the bot to your trading group. When a call lands, it's already on your glasses: chart, liquidity, holders, who controls supply." |
@@ -27,7 +27,7 @@
 | 1:37 | Black. Pixel text: `SECRET: SWIPE UP ×3`. Lens: the same EURC card with the kaiju climbing the giant candle, SMASH, cracks, `RUG?!`, meter maxed. Screen shake. | "And for the degens: ape mode." |
 | 1:45 | Lens: clean NOT, the kaiju lounging on the candles, `CLEAN`. Double-tap → shades, `APED $100`. | "It reads the chart, finds somewhere to stand, and tells you what it thinks." |
 | 1:53 | Diagram, green on black: Telegram bot → Cloudflare Worker (one Durable Object per pair of glasses) → TonAPI + CoinGecko on-chain data → G2; W5 buy wallet on TON testnet, funded over TON Connect. | "Under the hood: a Telegram bot, a Cloudflare Worker with one Durable Object per pair of glasses, live TonAPI and CoinGecko data, and a W5 wallet per device." |
-| 2:05 | One line on screen: **[business line, Stu to confirm]** | **[e.g. "Revenue: a small fee per order, shared with the group admins who add the bot."]** |
+| 2:05 | One line on screen: Revenue: a small fee per order, shared with the call-group admins who add the bot. | "Revenue: a small fee per order, shared with the group admins who add the bot." |
 | 2:13 | Four lines: testnet only · bounded spend + daily cap · withdraw back to the funder · no AI reading your messages. | "Testnet only, bounded spend, and no AI reading your messages." |
 | 2:21 | Phone: `/withdraw`. Tonviewer: funds return to the funding wallet. | "Done: withdraw sends the rest back." |
 | 2:27 | End card: the kaiju in shades on a candle. `CASCOPE · spot it · rug-check it · buy it` · Gram Wallet + Messaging tracks. | "CAScope." |

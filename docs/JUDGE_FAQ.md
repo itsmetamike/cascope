@@ -30,4 +30,4 @@ Swipe past $250 to open the next queued card; the `+N` on the card shows how man
 Yes, during the hackathon period (Nov 23–29), written from scratch. Before Nov 23 there was only the idea and a throwaway prototype used to research the APIs.
 
 **Business model?**
-**[Stu to confirm.]**
+A small fee per order, shared with the call-group admins who add the bot.
