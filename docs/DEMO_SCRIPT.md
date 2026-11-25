@@ -7,7 +7,7 @@
 | 0:18 | Forward a call with a CA to the bot | "Forward it to CAScope." |
 | 0:22 | Glasses: card, chart and stats | "A second later: chart, market cap, liquidity, holders, who controls supply, and where you saw it." |
 | 0:40 | Tap → full chart, tap back | "Tap for the full chart." |
-| 0:50 | Swipe sizes, double-tap → swap sent (testnet) | "Clean token: pick a size, double-tap." |
+| 0:50 | Swipe sizes, double-tap → buy order on-chain (testnet) | "Clean token: pick a size, double-tap." |
 | 1:10 | Forward a fresh launch → flags | "Fresh launch: top 10 hold everything, liquidity is thin. Double-tap is blocked." |
 | 1:30 | Hold → buy goes through | "If you really want it, hold. Never by accident." |
 | 1:50 | Group: `/watch` | "Add it to a group you admin and every CA posted there reaches your glasses." |

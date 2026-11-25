@@ -26,5 +26,6 @@ PUBLIC_URL = "https://cascope.brutuslabs.workers.dev"
 DAILY_CAP_USD = "500"
 # demo conversion: $100 preset -> 0.1 testnet GRAM
 DEMO_GRAM_PER_USD = "0.001"
-# "stonfi" = real swap on the STON.fi v2.1 testnet router; "transfer" = plain testnet transfer
-EXECUTOR = "stonfi"
+# "transfer" = signed testnet buy order (the order is in the transaction comment)
+# "stonfi" = swap on the STON.fi v2.1 testnet router (down since at least 2026-10-03: every tx exits 9)
+EXECUTOR = "transfer"

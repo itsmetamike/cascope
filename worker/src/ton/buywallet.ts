@@ -58,14 +58,14 @@ export async function buy(env: BuyWalletEnv, w: BuyWalletKey | null, order: { sy
     const p = await swapParams(env, w.address, offer)
     msg = internal({ to: p.to, value: p.value, body: p.body ?? undefined, bounce: true })
   } else {
-    msg = internal({ to: w.contract.address, value: offer, bounce: false, body: `HU BUY $${order.sizeUsd} ${order.symbol} ${order.address}` })
+    msg = internal({ to: w.contract.address, value: offer, bounce: false, body: `CAScope BUY $${order.sizeUsd} ${order.symbol} ${order.address}` })
   }
   const need = (msg.info.type === 'internal' ? msg.info.value.coins : offer) + GAS_RESERVE
   if (have < need) return { ok: false, text: low(have, need) }
 
   const n = await send(env, w, msg, SendMode.PAY_GAS_SEPARATELY | SendMode.IGNORE_ERRORS)
-  const what = swap ? `swap → TesREED (stand-in for ${order.symbol})` : `BUY $${order.sizeUsd} ${order.symbol}`
-  return { ok: true, text: `${what} · testnet sent · #${n}`, tx: `${w.address}#${n}` }
+  const what = swap ? `swap → TesREED (stand-in for ${order.symbol}) · testnet sent` : `BUY $${order.sizeUsd} ${order.symbol} · testnet order`
+  return { ok: true, text: `${what} · #${n}`, tx: `${w.address}#${n}` }
 }
 
 /** Sends everything back: to `to`, else to whoever funded the wallet (read from the chain). */

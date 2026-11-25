@@ -28,7 +28,7 @@ Telegram ──forward / paste CA──▶ @CAScopeBot ──webhook──▶ Cl
                          Even Realities app WebView (app/) ──BLE──▶ G2: chart + stats + actions
                                                             │ double-tap / hold
                                                             ▼
-                         per-device buy wallet ──STON.fi swap──▶ TON testnet
+                         per-device buy wallet ──signed buy order──▶ TON testnet
                                     ▲
      Gram Wallet ──TON Connect (bot Mini App, /wallet)──┘   one top-up = the spending limit
 ```
@@ -75,7 +75,7 @@ Gram Wallet runs `tg-wallet-v1`, which has no extensions, so it can't approve a 
 
 ## Safety
 
-- **Testnet only.** Buys are real swaps on the STON.fi v2.1 testnet router. Mainnet tokens don't exist on testnet, so every buy swaps into TesREED, a testnet jetton standing in for the card's token.
+- **Testnet only.** Each buy is a real, signed TON testnet transaction from the buy wallet, with the order (size, symbol, CA) in its comment. The swap path is built too (`EXECUTOR=stonfi`: GRAM → TesREED, a testnet jetton standing in for the card's token, through the STON.fi v2.1 testnet router), but that router has failed every transaction since at least Oct 3, 2026 (exit code 9, even on its own read-only methods), so the live build records the order on-chain instead of swapping.
 - **Bounded spend:** the top-up, preset sizes, a daily limit, a hold gesture for flagged tokens, and `/withdraw` at any time.
 - **Bot only, no AI on messages.** No user-account sessions (Telegram API Terms 2.3, 3.3). CA detection is regex plus checksum (Terms 1.5).
 - **No secrets in the app.** The glasses app talks only to the Worker, which is whitelisted in `app.json`.
@@ -99,7 +99,7 @@ npm run e2e:sim                                   # drives the simulator, screen
 
 `DEV_MODE=1` turns on `POST /dev/update`, which runs a fake Telegram update and returns the bot's replies, so the whole flow runs without a bot token. Without a buy-wallet seed, buys answer `DRY RUN`.
 
-To fund a buy wallet, send `/wallet` to the bot (or read `wallet.address` in the app's `hello`), then use the top-up page with a testnet wallet or the faucet `@testgiver_ton_bot`. Each swap costs the offer (size × `DEMO_GRAM_PER_USD`) plus ~0.31 GRAM router gas. `EXECUTOR=transfer` sends a plain testnet transfer instead of a swap. Set `TONCENTER_KEY` for real use: keyless toncenter allows ~1 request/s.
+To fund a buy wallet, send `/wallet` to the bot (or read `wallet.address` in the app's `hello`), then use the top-up page with a testnet wallet or the faucet `@testgiver_ton_bot`. A buy order costs ~0.005 GRAM in fees; the offer amount (size × `DEMO_GRAM_PER_USD`) is sent to the buy wallet itself, so it stays there. With `EXECUTOR=stonfi` a buy swaps through the STON.fi testnet router instead (offer + ~0.31 GRAM gas), once that router works again. Set `TONCENTER_KEY` for real use: keyless toncenter allows ~1 request/s.
 
 ## Deploy
 
@@ -123,7 +123,8 @@ docs/     submission text, demo script, API feature requests, open items
 - Unit: 23 tests (CA detection, rug rules, buy gate, formatting, and ape mode placement: no chart covered, standing on something, climbing the tallest candle, stamp clear of the monster).
 - Worker e2e: 34 checks, including a real TON card (NOT) built in ~0.75 s from TonAPI + GeckoTerminal with no API keys, and the ape mode switch (glasses gesture, plus an undocumented `/ape` bot command as backup) surviving a reconnect.
 - Simulator: every page and gesture, screenshots in `shots/`. Ape mode was also checked by eye on 8 live fresh TON pools (clean, sketchy and rug verdicts, with and without candles); `10_ape_climb.png` is one of them. `04c_aped.png` comes from a DRY RUN worker (`SHOT_ONLY=04c_aped`), because an unfunded wallet can't complete a buy.
-- **Not yet tested:** a funded swap settling on testnet, a real Gram Wallet top-up through TON Connect, and image timing on real G2 hardware (the docs say ~800 ms for a full screen; the card sends 2 of 4 tiles).
+- Live (Nov 25): deployed worker and the real @CAScopeBot. A forwarded NOT CA built a full card (price, 2.86M holders, 48 candles) and a double-tap buy settled on TON testnet: event `cd8747c9cf2af98c358ffb7d2a40452038a8b83d068d9ea956e72cb7585d8dd3`, comment `CAScope BUY $100 NOT …`, fee 0.00065 GRAM.
+- **Not yet tested:** a settled swap (the STON.fi testnet router is down, see Safety), a real Gram Wallet top-up through TON Connect, and image timing on real G2 hardware (the docs say ~800 ms for a full screen; the card sends 2 of 4 tiles).
 
 ## Built during the hackathon
 
