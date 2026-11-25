@@ -46,7 +46,7 @@ export async function fetchFacts(chain: Chain, address: string, env: { TONAPI_KE
   const [token, jetton, holders] = await Promise.all([
     getJson(`${g.base}/networks/${network}/tokens/${address}?include=top_pools`, g.headers),
     isTon ? getJson(`${TONAPI}/jettons/${address}`, auth) : null,
-    isTon ? getJson(`${TONAPI}/jettons/${address}/holders?limit=10`, auth) : null,
+    isTon ? getJson(`${TONAPI}/jettons/${address}/holders?limit=20`, auth) : null,
   ])
 
   const market = token?.data?.attributes
@@ -80,7 +80,9 @@ function applyJetton(facts: TokenFacts, jetton: any, top: any[]) {
   const supply = toNum(jetton.total_supply)
   if (!supply || top.length === 0) return
   const bal = (h: any) => toNum(h.balance) ?? 0
-  facts.top10Pct = (top.reduce((s, h) => s + bal(h), 0) / supply) * 100
+  // DEX pools, vaults and other contracts hold liquidity, not a stake: only wallets count
+  const wallets = top.filter(h => h.owner?.is_wallet !== false).slice(0, 10)
+  facts.top10Pct = (wallets.reduce((s, h) => s + bal(h), 0) / supply) * 100
   if (admin) {
     const dev = top.find(h => h.owner?.address === admin)
     facts.devPct = dev ? (bal(dev) / supply) * 100 : 0

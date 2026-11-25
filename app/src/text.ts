@@ -26,12 +26,14 @@ export function statsText(c: Card): string {
   ].join('\n')
 }
 
-export function actionText(c: Card, o: { selected: number; result: string; queued: number; wallet: BuyWallet | null }): string {
+export function actionText(c: Card, o: { selected: number; result: string; queued: number; wallet: BuyWallet | null; gramPerUsd?: number | null }): string {
   if (o.result) return o.result
   if (!c.facts.tradable) return `read-only (${c.facts.chain.toUpperCase()})\ntap = chart`
   const sizes = BUY_SIZES_USD.map((s, i) => (i === o.selected ? `[$${s}]` : ` $${s} `)).join(' ')
   const how = c.flags.length ? 'HOLD to buy (flags)' : 'double-tap to buy'
   const more = o.queued ? `  +${o.queued}` : ''
-  const bal = balanceLine(o.wallet)
+  const size = BUY_SIZES_USD[o.selected]
+  // on testnet sizes are scaled down, so say what the selected size really costs
+  const bal = balanceLine(o.wallet) + (o.wallet && o.gramPerUsd ? ` · $${size}=${fmtGram(size * o.gramPerUsd)}` : '')
   return `${sizes}\n${how}${more}${bal ? `\n${bal}` : ''}`
 }

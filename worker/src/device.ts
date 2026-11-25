@@ -50,9 +50,10 @@ export class DeviceHub extends DurableObject<Env> {
     const wallet: BuyWallet | undefined = k ? { address: k.address, balance: null, funder: null } : undefined
     const tgUser = await this.ctx.storage.get<string>('tgUser')
     const ape = await this.ape()
+    const gramPerUsd = numVar(this.env.DEMO_GRAM_PER_USD, 0.001)
     const hello: ServerMsg = tgUser
-      ? { type: 'hello', paired: true, tgUser, wallet, ape }
-      : { type: 'hello', paired: false, pairCode: await directory(this.env).issueCode(deviceId), wallet, ape }
+      ? { type: 'hello', paired: true, tgUser, wallet, ape, gramPerUsd }
+      : { type: 'hello', paired: false, pairCode: await directory(this.env).issueCode(deviceId), wallet, ape, gramPerUsd }
     server.send(JSON.stringify(hello))
 
     if (k) this.pushBalance().catch(() => {}) // balance is a network call: follow up, don't block hello

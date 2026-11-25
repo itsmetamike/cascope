@@ -7,6 +7,7 @@ import { bridge, currentPage, setActions, showCard, showFull, showStatus } from 
 import { drawChart } from './chart'
 import { drawApe } from './ape'
 import { METER_BAND } from '@hu/shared/ape'
+import { fmtUsd } from '@hu/shared/format'
 import { actionText, pairCodeText, pairedText, statsText } from './text'
 import { connect } from './socket'
 
@@ -16,6 +17,7 @@ const RESULT_MS = 6000
 const APE_SWIPES = 3
 const APE_WINDOW_MS = 2000
 const APE_FLASH_MS = 2500
+const QUIET_MS = 1500 // double-tap is ignored this long after a card opens or the full chart closes
 
 // ---------- phone-side debug view ----------
 const logEl = document.getElementById('log')!
@@ -47,9 +49,11 @@ const state = {
   upPastTop: [] as number[], // times of swipes up past $25 (three in a row = ape mode)
   aped: null as { cardId: string; sizeUsd: number } | null, // last successful buy, for the shades
   pendingSize: 0,
+  quietUntil: 0,
+  gramPerUsd: null as number | null, // testnet order size per $1, from the server
 }
 
-const actions = () => actionText(state.card!, { selected: state.selected, result: state.result, queued: state.queue.length, wallet: state.wallet })
+const actions = () => actionText(state.card!, { selected: state.selected, result: state.result, queued: state.queue.length, wallet: state.wallet, gramPerUsd: state.gramPerUsd })
 const refreshActions = async () => { if (!(await setActions(actions()))) log('act update skipped') }
 
 async function status(text: string) {
@@ -68,10 +72,30 @@ async function drawCard() {
   log(`card $${c.facts.symbol} drawn, image send ${Math.round(ms)}ms, ape ${ape}`)
 }
 
+const FULL_HEADER = 26 // px kept free above the full chart for its header line
+/** One line on the full chart so a glance gives the scale: symbol, candles x timeframe, high and low. */
+function fullHeader(cv: HTMLCanvasElement, c: Card) {
+  const cs = c.facts.candles.slice(-48)
+  if (cs.length < 2) return
+  const gaps = cs.slice(1).map((k, i) => k.t - cs[i].t).sort((a, b) => a - b)
+  const step = gaps[gaps.length >> 1]
+  const tf = step >= 3_600_000 ? `${Math.round(step / 3_600_000)}h` : `${Math.max(1, Math.round(step / 60_000))}m`
+  const hi = Math.max(...cs.map(k => k.h))
+  const lo = Math.min(...cs.map(k => k.l))
+  const g = cv.getContext('2d')!
+  g.fillStyle = '#000'
+  g.fillRect(0, 0, cv.width, FULL_HEADER - 2)
+  g.fillStyle = 'rgb(221,221,221)'
+  g.font = 'bold 18px monospace'
+  g.textBaseline = 'top'
+  g.fillText(`$${c.facts.symbol} · ${cs.length}×${tf} · H ${fmtUsd(hi)} L ${fmtUsd(lo)}`, 6, 4)
+}
+
 async function drawFull() {
   const c = state.card!
   const cv = document.createElement('canvas')
-  drawChart(cv, 576, 288, c.facts.candles, c.firstSeenAt, 48)
+  drawChart(cv, 576, 288, c.facts.candles, c.firstSeenAt, 48, FULL_HEADER)
+  fullHeader(cv, c)
   mirror(cv)
   log(`full chart send ${Math.round(await showFull(cv, log))}ms`)
 }
@@ -80,6 +104,7 @@ async function open(card: Card) {
   state.card = card
   state.result = ''
   state.selected = 1
+  state.quietUntil = Date.now() + QUIET_MS
   await drawCard()
 }
 
@@ -90,6 +115,7 @@ async function onMessage(m: ServerMsg) {
   switch (m.type) {
     case 'hello':
       if (m.wallet) state.wallet = m.wallet
+      if (typeof m.gramPerUsd === 'number') state.gramPerUsd = m.gramPerUsd
       if (typeof m.ape === 'boolean' && m.ape !== state.ape) {
         state.ape = m.ape
         if (currentPage() === 'card') await drawCard()
@@ -176,13 +202,14 @@ bridge.onEvenHubEvent(async (e: any) => {
   const tap = t === undefined || t === OsEventTypeList.CLICK_EVENT
   const page = currentPage()
 
-  if (page === 'full') { if (tap) await drawCard(); return }
+  if (page === 'full') { if (tap) { state.quietUntil = Date.now() + QUIET_MS; await drawCard() } return }
   if (page !== 'card' || !state.card) return
 
   switch (t) {
     case OsEventTypeList.SCROLL_TOP_EVENT: return swipe(-1)
     case OsEventTypeList.SCROLL_BOTTOM_EVENT: return swipe(1)
     case OsEventTypeList.DOUBLE_CLICK_EVENT:
+      if (Date.now() < state.quietUntil) { log('double-tap ignored: card just opened'); return }
       if (state.card.flags.length) { state.result = 'flags: HOLD to buy'; return refreshActions() }
       return buy(false)
     case OsEventTypeList.LONG_PRESS_EVENT:

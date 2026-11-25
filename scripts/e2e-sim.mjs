@@ -106,7 +106,7 @@ if (!fresh) { console.log('SKIP fresh-launch steps: GeckoTerminal gave no pools'
 console.log('fresh token', fresh)
 await dm(`new launch ${fresh}`, fromChannel('TON Degens'))
 await waitFor(/card \$\S+ drawn/)
-await sleep(1500)
+await sleep(2000)
 await shot('06_card_fresh')
 await press('double_click')
 await sleep(1200)

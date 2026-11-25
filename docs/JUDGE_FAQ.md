@@ -12,16 +12,16 @@ In the Cloudflare Worker: each pair of glasses gets its own W5 wallet, derived f
 The goal is that custody stays with the user and the glasses get a capped allowance. W5 wallets support extensions, which can grant a limited spender. Gram Wallet runs `tg-wallet-v1`, which has no extensions today, so we fund a separate small wallet instead. Our first API feature request asks for exactly this: capped delegated spend over TON Connect.
 
 **Why GRAM, and how does 2 GRAM buy $100?**
-Toncoin was renamed GRAM in June 2026; the chain is still TON. On testnet we scale sizes down: $1 = 0.001 testnet GRAM (`DEMO_GRAM_PER_USD`), so a $100 order is 0.1 GRAM.
+Toncoin was renamed GRAM in June 2026; the chain is still TON. On testnet we scale sizes down: $1 = 0.001 testnet GRAM (`DEMO_GRAM_PER_USD`), so a $100 order is 0.1 GRAM. The card shows it next to the balance: `bal 1.59 GRAM · $100=0.10`.
 
 **/watch only works in groups you admin. Isn't that limiting?**
 Bots can only read groups they've been added to; that's Telegram's rule, and we don't use user-account sessions. Private trading groups add the bot once and get zero-touch cards. For channels you don't run, forwarding the call to the bot takes one tap. Channel admins and call groups are also the natural distribution partners.
 
 **Doesn't top-10 holders flag every token with a DEX pool?**
-Today the top-10 share counts every top holder, including liquidity pools and other contracts, so pool-heavy tokens can read high (NOT shows 47% against a 50% limit). **[If we ship the contract exclusion, this becomes: "contracts such as DEX pools and vaults are excluded; only wallets count."]**
+No. Only wallets count: DEX pools, vaults and other contracts among the top 20 holders are skipped. Exchange hot wallets are wallets too, so a token held mostly on exchanges can still read high (NOT shows 47% against a 50% limit).
 
 **Tap opens the chart and double-tap buys. Can a tap turn into an accidental buy?**
-Double-tap only buys a token with no flags; flagged tokens need a hold of at least 0.7 s. **[If we ship the guard: "double-tap is ignored for 1.5 s after a card opens or you come back from the full chart."]**
+Double-tap only buys a token with no flags; flagged tokens need a hold of at least 0.7 s. Double-tap is also ignored for 1.5 s after a card opens or you come back from the full chart.
 
 **How do I get past a card I don't want?**
 Swipe past $250 to open the next queued card; the `+N` on the card shows how many are waiting.
