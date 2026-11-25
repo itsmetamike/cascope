@@ -1,8 +1,8 @@
 # CAScope
 
-**A contract address lands in Telegram. Your Even G2 shows the chart, the facts and the rug flags. You buy with a gesture, from a wallet you funded once with Gram Wallet.**
+**A contract address lands in Telegram. Your Even G2 shows the chart, the facts and the rug flags. You buy with a gesture, from a wallet you funded once with Gram Wallet. Glasses-only buys: no phone confirmation per trade.**
 
-Track: Gram Wallet (TON). Also entered for Best Telegram.
+Tracks: Gram Wallet (TON), plus Messaging & News (Telegram bot). Also entered for Best Telegram.
 
 ![card](shots/03_card_clean.png)
 
