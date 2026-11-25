@@ -53,9 +53,10 @@ Image.merge('RGB', (z, g, z)).resize((src.width * 2, src.height * 2), Image.NEAR
 
 // 1. pairing
 const hello = await waitFor(/"pairCode":"\d{6}"|"paired":true/)
-await shot('01_pair')
 const code = hello.match(/"pairCode":"(\d{6})"/)?.[1]
-if (code) {
+if (code) { // already-paired runs get the last card replayed at once, so there's no pairing screen to shoot
+  await sleep(800)
+  await shot('01_pair')
   await dm(`/pair ${code}`)
   await waitFor(/"type":"paired"/)
   await sleep(800)

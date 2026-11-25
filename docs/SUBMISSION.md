@@ -4,7 +4,7 @@
 
 **Tracks:** Gram Wallet (TON), plus Messaging & News (Telegram bot). Also entered for Best Telegram.
 
-**One line:** See a contract address in Telegram, check it on your glasses, buy with a gesture.
+**One line:** Spot a token call in Telegram, rug-check it on your glasses, buy with a gesture.
 
 **Problem:** Token calls arrive in Telegram all day. Checking one means taking the phone out, pasting into a bot and reading a wall of numbers, so most calls die in that gap, and the rushed ones are often rugs.
 
