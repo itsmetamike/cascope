@@ -44,9 +44,25 @@ Telegram ──forward / paste CA──▶ @CAScopeBot ──webhook──▶ Cl
 
 **Rug flags:** mint still on, top 10 > 50%, admin holds > 10%, liquidity < $5K, pool < 10 min old, < 50 holders, ticker copied from a known token, no market data.
 
+**Ape mode** (on by default, `/ape` to switch off or on): a pixel kaiju lives on the chart and reacts to the rug check, with a verdict stamp and a DESTRUCTION meter.
+
+| Verdict | Monster | Stamp |
+|---|---|---|
+| no flags | lounges on a candle top near the current price | CLEAN |
+| 1–2 flags | sweating | SKETCHY |
+| 3+ flags | climbs the tallest candle and smashes it | RUG?! |
+| after a buy | shades, arms up | APED $100 |
+
+The monster is spatially aware: after the chart is drawn, it reads which pixels are lit (candles, wicks, the price line, the ▲ marker) and picks a spot that covers none of them while standing on a candle or the floor. The stamp goes wherever it hides the least chart. It's all drawn into the two chart images the card already sends, so ape mode adds no extra image sends; a successful buy redraws the card once.
+
+| | |
+|---|---|
+| ![ape clean](shots/03_card_clean.png) | ![ape rug](shots/10_ape_climb.png) |
+| ![aped](shots/04c_aped.png) | ![ape off](shots/09_ape_off.png) |
+
 **Chains:** TON cards can buy (testnet). Solana and Ethereum CAs get read-only cards, because Gram Wallet only transacts on TON.
 
-**Telegram:** DM the bot a CA (forwarded or pasted), or add it to a group you admin and send `/watch` (`/unwatch` to stop). `/wallet` shows the buy wallet with a **Top up from Gram Wallet** button, and `/withdraw [address]` sends everything back.
+**Telegram:** DM the bot a CA (forwarded or pasted), or add it to a group you admin and send `/watch` (`/unwatch` to stop). `/wallet` shows the buy wallet with a **Top up from Gram Wallet** button, and `/withdraw [address]` sends everything back. `/ape` switches ape mode.
 
 ## Gram Wallet: funds once, the glasses spend
 
@@ -104,9 +120,9 @@ docs/     submission text, demo script, API feature requests, open items
 
 ## Tested
 
-- Unit: 16 tests (CA detection, rug rules, buy gate, formatting).
-- Worker e2e: 29 checks, including a real TON card (NOT) built in ~0.75 s from TonAPI + GeckoTerminal with no API keys.
-- Simulator: every page and gesture, screenshots in `shots/`.
+- Unit: 23 tests (CA detection, rug rules, buy gate, formatting, and ape mode placement: no chart covered, standing on something, climbing the tallest candle, stamp clear of the monster).
+- Worker e2e: 34 checks, including a real TON card (NOT) built in ~0.75 s from TonAPI + GeckoTerminal with no API keys, and the `/ape` switch surviving a reconnect.
+- Simulator: every page and gesture, screenshots in `shots/`. Ape mode was also checked by eye on 8 live fresh TON pools (clean, sketchy and rug verdicts, with and without candles); `10_ape_climb.png` is one of them. `04c_aped.png` comes from a DRY RUN worker (`SHOT_ONLY=04c_aped`), because an unfunded wallet can't complete a buy.
 - **Not yet tested:** a funded swap settling on testnet, a real Gram Wallet top-up through TON Connect, and image timing on real G2 hardware (the docs say ~800 ms for a full screen; the card sends 2 of 4 tiles).
 
 ## Built during the hackathon

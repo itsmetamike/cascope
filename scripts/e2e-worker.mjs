@@ -56,6 +56,7 @@ check(/unknown or expired/.test(await dm('/pair 000000')), 'wrong code is refuse
 await dm(`/pair ${hello.pairCode}`)
 check((await g.next('paired')).tgUser === '@e2e_user', 'paired as @e2e_user')
 check(/unknown or expired/.test(await dm(`/pair ${hello.pairCode}`)), 'a code works only once')
+check(hello.ape === true, 'ape mode is on by default')
 
 // 2. buy wallet + Gram Wallet top-up
 const addr = hello.wallet?.address
@@ -130,12 +131,19 @@ await tg(group, caller, `again ${PEPE}`)
 await sleep(4000)
 check(!g.inbox.some(m => m.type === 'card'), 'no cards after /unwatch')
 
-// 6. reconnect gets the latest card back
+// 6. ape mode switch
+check(/^Ape mode off\b/.test(await dm('/ape')), '/ape switches ape mode off')
+check((await g.next('settings')).ape === false, 'glasses told ape mode is off')
+
+// 7. reconnect gets the latest card and settings back
 g.close()
 const again = glasses(deviceId)
 await again.ready
-check((await again.next('hello')).paired === true, 'reconnect: still paired')
+const back = await again.next('hello')
+check(back.paired === true, 'reconnect: still paired')
+check(back.ape === false, 'reconnect: ape mode stays off')
 check((await again.next('card')).card.id === gc.id, 'reconnect: newest card replayed')
+check(/^Ape mode on\b/.test(await dm('/ape on')) && (await again.next('settings')).ape === true, '/ape on brings it back')
 again.close()
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed')

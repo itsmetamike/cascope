@@ -1,5 +1,5 @@
 // Telegram bot: commands plus CA routing.
-//   DM:    /start, /pair <code>, /wallet (/topup), /withdraw [address], or any text with a CA
+//   DM:    /start, /pair <code>, /wallet (/topup), /withdraw [address], /ape [on|off], or any text with a CA
 //   group: /watch, /unwatch (by a paired user), then any CA posted there reaches their glasses
 import { findCAs, fmtGram, shortAddr } from '@hu/shared'
 import { deviceHub, directory, publicUrl, type Env } from './env'
@@ -7,7 +7,7 @@ import { reply, textOf, displayName, seenIn, type TgMessage, type TgUpdate } fro
 
 const MAX_CAS_PER_MESSAGE = 3
 const NOT_PAIRED = 'Not paired yet. Open CAScope on your G2 and send /pair <code>.'
-const START = 'CAScope puts any contract address on your Even G2.\n\n1. Open the app on your glasses\n2. Send /pair <code> shown there\n3. Forward or paste a CA here, or add me to a group you admin and send /watch'
+const START = 'CAScope puts any contract address on your Even G2.\n\n1. Open the app on your glasses\n2. Send /pair <code> shown there\n3. Forward or paste a CA here, or add me to a group you admin and send /watch\n\n/ape switches ape mode (the monster on your cards) off or on.'
 
 export async function handleUpdate(env: Env, update: TgUpdate): Promise<void> {
   const m = update.message ?? update.channel_post
@@ -31,6 +31,15 @@ async function dmCommand(env: Env, m: TgMessage, text: string): Promise<boolean>
     if (!deviceId) return reply(env, chat, 'That code is unknown or expired. Reopen the app for a fresh one.').then(() => true)
     await deviceHub(env, deviceId).markPaired(displayName(from))
     await reply(env, chat, 'Paired ✓\nForward or paste a CA here, or add me to a group you admin and send /watch.\nFund your glasses from Gram Wallet: /wallet')
+    return true
+  }
+
+  const ape = text.match(/^\/ape\b\s*(on|off)?/i)
+  if (ape) {
+    const deviceId = await dir.deviceOf(from.id)
+    if (!deviceId) return reply(env, chat, NOT_PAIRED).then(() => true)
+    const on = await deviceHub(env, deviceId).setApe(ape[1] ? ape[1].toLowerCase() === 'on' : undefined)
+    await reply(env, chat, on ? 'Ape mode on. The monster rides your cards.' : 'Ape mode off. Plain charts. /ape brings the monster back.')
     return true
   }
 

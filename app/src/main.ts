@@ -4,6 +4,8 @@ import { OsEventTypeList } from '@evenrealities/even_hub_sdk'
 import { BUY_SIZES_USD, type BuySize, type BuyWallet, type Card, type ServerMsg } from '@hu/shared/protocol'
 import { bridge, currentPage, setActions, showCard, showFull, showStatus } from './glasses'
 import { drawChart } from './chart'
+import { drawApe } from './ape'
+import { METER_BAND } from '@hu/shared/ape'
 import { actionText, pairCodeText, pairedText, statsText } from './text'
 import { connect } from './socket'
 
@@ -37,6 +39,9 @@ const state = {
   holdSince: 0,
   wallet: null as BuyWallet | null,
   tgUser: '',
+  ape: true,            // ape mode, set by the server (hello / settings)
+  aped: null as { cardId: string; sizeUsd: number } | null, // last successful buy, for the shades
+  pendingSize: 0,
 }
 
 const actions = () => actionText(state.card!, { selected: state.selected, result: state.result, queued: state.queue.length, wallet: state.wallet })
@@ -51,10 +56,11 @@ async function drawCard() {
   const c = state.card!
   statusEl.textContent = `card: $${c.facts.symbol}`
   const cv = document.createElement('canvas')
-  drawChart(cv, 288, 288, c.facts.candles, c.firstSeenAt, 24)
+  const bodies = drawChart(cv, 288, 288, c.facts.candles, c.firstSeenAt, 24, state.ape ? METER_BAND : undefined)
+  const ape = state.ape ? drawApe(cv, bodies, c.flags.length, state.aped?.cardId === c.id ? state.aped.sizeUsd : null) : 'off'
   mirror(cv)
   const ms = await showCard(cv, statsText(c), actions(), log)
-  log(`card $${c.facts.symbol} drawn, image send ${Math.round(ms)}ms`)
+  log(`card $${c.facts.symbol} drawn, image send ${Math.round(ms)}ms, ape ${ape}`)
 }
 
 async function drawFull() {
@@ -79,6 +85,10 @@ async function onMessage(m: ServerMsg) {
   switch (m.type) {
     case 'hello':
       if (m.wallet) state.wallet = m.wallet
+      if (typeof m.ape === 'boolean' && m.ape !== state.ape) {
+        state.ape = m.ape
+        if (currentPage() === 'card') await drawCard()
+      }
       if (!m.paired) return status(pairCodeText(m.pairCode ?? '??????'))
       state.tgUser = m.tgUser ?? ''
       if (!state.card) await status(pairedText(state.tgUser, state.wallet))
@@ -86,6 +96,10 @@ async function onMessage(m: ServerMsg) {
     case 'paired':
       state.tgUser = m.tgUser
       return status(pairedText(state.tgUser, state.wallet))
+    case 'settings':
+      state.ape = m.ape
+      if (currentPage() === 'card') await drawCard()
+      return
     case 'wallet':
       state.wallet = m.wallet
       if (currentPage() === 'card' && !state.buying) return refreshActions()
@@ -107,6 +121,10 @@ async function onMessage(m: ServerMsg) {
       const shown = (m.ok ? '' : 'x ') + m.text
       state.result = shown
       await refreshActions()
+      if (m.ok && state.pendingSize) {
+        state.aped = { cardId: m.cardId, sizeUsd: state.pendingSize }
+        if (state.ape && state.card?.id === m.cardId && currentPage() === 'card') await drawCard()
+      }
       setTimeout(() => { if (state.result === shown) { state.result = ''; refreshActions() } }, RESULT_MS)
       return
     }
@@ -118,6 +136,7 @@ function buy(confirmFlags: boolean) {
   const c = state.card
   if (!c || state.buying) return
   state.buying = true
+  state.pendingSize = BUY_SIZES_USD[state.selected]
   state.result = `buying $${BUY_SIZES_USD[state.selected]} $${c.facts.symbol}…`
   refreshActions()
   socket.send({ type: 'buy', cardId: c.id, sizeUsd: BUY_SIZES_USD[state.selected] as BuySize, confirmFlags })

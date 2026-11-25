@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./format": "./src/format.ts",
     "./protocol": "./src/protocol.ts",
-    "./token": "./src/token.ts"
+    "./token": "./src/token.ts",
+    "./ape": "./src/ape.ts"
   },
   "dependencies": {
     "@ton/core": "0.63.1"

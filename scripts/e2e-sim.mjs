@@ -32,7 +32,10 @@ async function waitFor(re, ms = 30000) {
 
 // Raw screenshots are alpha masks; render them green on black at 2x like the real display.
 mkdirSync('shots', { recursive: true })
+// SHOT_ONLY=04c_aped saves just those shots (the aped frame needs a run against a DRY RUN worker)
+const only = process.env.SHOT_ONLY?.split(',')
 async function shot(name) {
+  if (only && !only.includes(name)) return
   writeFileSync(`shots/raw_${name}.png`, Buffer.from(await (await fetch(`${SIM}/screenshot/glasses`)).arrayBuffer()))
   execFileSync('python3', ['-I', '-c', `
 from PIL import Image, ImageChops
@@ -63,9 +66,14 @@ await shot('03_card_clean')
 await press('down')
 await sleep(600)
 await press('double_click')
-await waitFor(/buy_result/)
+const bought = await waitFor(/buy_result/)
 await sleep(600)
 await shot('04_bought')
+if (/"ok":true/.test(bought)) { // ape mode: shades and the APED stamp
+  await waitFor(/ape aped/)
+  await sleep(800)
+  await shot('04c_aped')
+}
 await sleep(6500) // the result line clears after 6 s
 await shot('04b_balance')
 await press('click')
@@ -96,5 +104,13 @@ await sleep(900)
 await press('long_press_release')
 await sleep(2500)
 await shot('08_hold_buy')
+
+// 4. ape mode off and back on, from the bot
+await dm('/ape off')
+await waitFor(/drawn.*ape off/)
+await sleep(800)
+await shot('09_ape_off')
+await dm('/ape on')
+await waitFor(/drawn.*ape (clean|sketchy|rug|aped)/)
 
 console.log((await consoleLines()).filter(l => l.id >= 0 && /send|buy|card|<-/.test(l.text)).slice(-12).map(l => l.text).join('\n'))

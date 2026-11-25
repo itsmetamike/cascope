@@ -29,6 +29,7 @@ export class DeviceHub extends DurableObject<Env> {
   }
 
   private cards = async () => (await this.ctx.storage.get<Card[]>('cards')) ?? []
+  private ape = async () => (await this.ctx.storage.get<boolean>('ape')) ?? true // ape mode ships on
 
   // Key derivation runs once per object lifetime. The device id is stored on first connect.
   private key(deviceId?: string): Promise<BuyWalletKey | null> {
@@ -48,9 +49,10 @@ export class DeviceHub extends DurableObject<Env> {
     const k = await this.key(deviceId)
     const wallet: BuyWallet | undefined = k ? { address: k.address, balance: null, funder: null } : undefined
     const tgUser = await this.ctx.storage.get<string>('tgUser')
+    const ape = await this.ape()
     const hello: ServerMsg = tgUser
-      ? { type: 'hello', paired: true, tgUser, wallet }
-      : { type: 'hello', paired: false, pairCode: await directory(this.env).issueCode(deviceId), wallet }
+      ? { type: 'hello', paired: true, tgUser, wallet, ape }
+      : { type: 'hello', paired: false, pairCode: await directory(this.env).issueCode(deviceId), wallet, ape }
     server.send(JSON.stringify(hello))
 
     if (k) this.pushBalance().catch(() => {}) // balance is a network call: follow up, don't block hello
@@ -95,6 +97,14 @@ export class DeviceHub extends DurableObject<Env> {
   async markPaired(tgUser: string): Promise<void> {
     await this.ctx.storage.put('tgUser', tgUser)
     this.broadcast({ type: 'paired', tgUser })
+  }
+
+  /** Ape mode on/off; no argument flips it. Returns the new setting. */
+  async setApe(on?: boolean): Promise<boolean> {
+    const next = on ?? !(await this.ape())
+    await this.ctx.storage.put('ape', next)
+    this.broadcast({ type: 'settings', ape: next })
+    return next
   }
 
   async addSighting(ca: FoundCA, chatTitle: string): Promise<{ symbol: string; flags: number }> {
