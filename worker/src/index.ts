@@ -7,7 +7,7 @@ import { handleUpdate } from './bot'
 import { deviceHub, directory, isDeviceId, publicUrl, type Env } from './env'
 import { json, html, text, preflight } from './http'
 import { iconResponse, tonConnectManifest, topupPage } from './topup'
-import type { TgUpdate } from './telegram'
+import { setupBot, type TgUpdate } from './telegram'
 
 export { DeviceHub } from './device'
 export { Directory } from './directory'
@@ -52,6 +52,12 @@ export default {
         const update = (await req.json()) as TgUpdate
         ctx.waitUntil(handleUpdate(env, update).catch(e => console.error('update failed', e)))
         return json({ ok: true })
+      }
+      case '/tg/setup': {
+        // After a deploy: register the webhook and command menus. Needs the webhook secret.
+        if (req.method !== 'POST' || !env.TG_BOT_TOKEN || !env.TG_WEBHOOK_SECRET) break
+        if (req.headers.get('authorization') !== `Bearer ${env.TG_WEBHOOK_SECRET}`) return text('forbidden', 403)
+        return json(await setupBot(env, publicUrl(env, req)))
       }
       case '/dev/update': {
         // Local development only: run a fake Telegram update and return the bot's replies.

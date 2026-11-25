@@ -48,3 +48,37 @@ export function seenIn(m: TgMessage): string {
   if (o?.sender_user?.username) return '@' + o.sender_user.username
   return m.chat.type === 'private' ? 'you' : m.chat.title ?? 'group'
 }
+
+/** One-off after a deploy: point Telegram at this worker and register the command menus.
+ *  Runs inside the worker, so the bot token never leaves it. */
+export async function setupBot(env: Env, base: string) {
+  const call = async (method: string, body: unknown = {}) => {
+    const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/${method}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    })
+    const j = (await r.json()) as { ok: boolean; result?: unknown; description?: string }
+    return j.ok ? j.result : { error: j.description }
+  }
+  const webhook = await call('setWebhook', {
+    url: `${base}/tg/webhook`, secret_token: env.TG_WEBHOOK_SECRET,
+    allowed_updates: ['message', 'channel_post'], drop_pending_updates: true,
+  })
+  const dm = await call('setMyCommands', {
+    scope: { type: 'all_private_chats' },
+    commands: [
+      { command: 'start', description: 'How CAScope works' },
+      { command: 'pair', description: 'Pair your G2: /pair 123456' },
+      { command: 'wallet', description: 'Glasses buy wallet and Gram Wallet top-up' },
+      { command: 'withdraw', description: 'Send the buy wallet balance back' },
+    ],
+  })
+  const groups = await call('setMyCommands', {
+    scope: { type: 'all_group_chats' },
+    commands: [
+      { command: 'watch', description: 'Send CAs posted here to your glasses' },
+      { command: 'unwatch', description: 'Stop sending this group to your glasses' },
+    ],
+  })
+  const me = (await call('getMe')) as { username?: string }
+  return { webhook, dm, groups, bot: me?.username ?? me }
+}

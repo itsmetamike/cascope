@@ -9,7 +9,7 @@
     {
       "name": "network",
       "desc": "Connects to the CAScope server to receive token cards for contract addresses you forward to the CAScope bot, and to place capped testnet buys.",
-      "whitelist": ["https://cascope.REPLACE.workers.dev"]
+      "whitelist": ["https://cascope.brutuslabs.workers.dev"]
     }
   ],
   "supported_languages": ["en"]

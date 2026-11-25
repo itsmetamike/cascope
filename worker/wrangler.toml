@@ -7,6 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 [[rules]]
 type = "Data"
 globs = ["**/*.png"]
+fallthrough = false
 
 [[durable_objects.bindings]]
 name = "DEVICE"
@@ -21,6 +22,7 @@ tag = "v1"
 new_sqlite_classes = ["DeviceHub", "Directory"]
 
 [vars]
+PUBLIC_URL = "https://cascope.brutuslabs.workers.dev"
 DAILY_CAP_USD = "500"
 # demo conversion: $100 preset -> 0.1 testnet GRAM
 DEMO_GRAM_PER_USD = "0.001"
