@@ -61,6 +61,8 @@ describe('ape mode', () => {
     expect(c.kaiju.x + KW).toBeGreaterThan(giant.x)        // fist reaches into the candle
     expect(c.kaiju.x).toBeLessThan(giant.x)
     expect(c.burst.y - 24).toBeGreaterThanOrEqual(METER_BAND) // burst stays below the meter
+    const burst = { x: c.burst.x - 40, y: c.burst.y - 24, w: 80, h: 48 }
+    expect(overlap(burst, c.kaiju)).toBeLessThanOrEqual(80 * 48 * 0.15) // and mostly off the monster
 
     const leftGiant: Rect = { x: 10, y: 20, w: 40, h: 190 }
     const m = climb(chart([leftGiant]), [leftGiant], METER_BAND)!

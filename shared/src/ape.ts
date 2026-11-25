@@ -180,7 +180,9 @@ export function climb(mask: Mask, bodies: Rect[], top: number): { kaiju: Rect; m
   if (!sides.length) return null
   const { x, mirror } = sides.reduce((a, b) => (mask.count(core(b.x, y)) < mask.count(core(a.x, y)) ? b : a))
   const fist = mirror ? x + CELL : x + KW - CELL
-  return { kaiju: { x, y, w: KW, h: KH }, mirror, target, burst: { x: fist, y: Math.max(top + BURST.ry, y + CELL) } } // never over the meter
+  // the burst sits on the candle, just past the fist, so it never hides the monster or the meter
+  const bx = fist + (mirror ? -1 : 1) * Math.round(BURST.rx * 0.8)
+  return { kaiju: { x, y, w: KW, h: KH }, mirror, target, burst: { x: bx, y: Math.max(top + BURST.ry, y + CELL) } }
 }
 
 /** Stamp goes where it hides the least chart, never on the monster or the burst. */
