@@ -20,7 +20,7 @@ export interface BuyWallet { address: string; balance: number | null; funder: st
 
 export type ServerMsg =
   | { type: 'hello'; paired: boolean; pairCode?: string; tgUser?: string; wallet?: BuyWallet; ape: boolean }
-  | { type: 'settings'; ape: boolean } // ape mode: the monster on the card, on by default, /ape toggles
+  | { type: 'settings'; ape: boolean } // ape mode: the monster on the card; off by default, hidden gesture or /ape toggles
   | { type: 'paired'; tgUser: string }
   | { type: 'wallet'; wallet: BuyWallet }
   | { type: 'card'; card: Card }
@@ -30,4 +30,5 @@ export type ServerMsg =
 export type ClientMsg =
   | { type: 'buy'; cardId: string; sizeUsd: BuySize; confirmFlags: boolean }
   | { type: 'dismiss'; cardId: string }
+  | { type: 'set_ape'; ape: boolean } // the hidden gesture: three swipes up past $25
   | { type: 'ping' }

@@ -1,5 +1,6 @@
 // CAScope for Even G2: pair with the bot, get a card for every CA you forward, buy with a gesture.
 // Card gestures: swipe = size (past $250 = next card) · double-tap = buy · hold = buy past flags · tap = full chart
+// Hidden: three swipes up past $25 within 2 s switches ape mode (the monster) on or off.
 import { OsEventTypeList } from '@evenrealities/even_hub_sdk'
 import { BUY_SIZES_USD, type BuySize, type BuyWallet, type Card, type ServerMsg } from '@hu/shared/protocol'
 import { bridge, currentPage, setActions, showCard, showFull, showStatus } from './glasses'
@@ -12,6 +13,9 @@ import { connect } from './socket'
 const BACKEND: string = (import.meta as any).env?.VITE_HU_BACKEND ?? 'http://127.0.0.1:8787'
 const HOLD_MS = 700
 const RESULT_MS = 6000
+const APE_SWIPES = 3
+const APE_WINDOW_MS = 2000
+const APE_FLASH_MS = 2500
 
 // ---------- phone-side debug view ----------
 const logEl = document.getElementById('log')!
@@ -39,7 +43,8 @@ const state = {
   holdSince: 0,
   wallet: null as BuyWallet | null,
   tgUser: '',
-  ape: true,            // ape mode, set by the server (hello / settings)
+  ape: false,           // ape mode, set by the server (hello / settings); hidden, off by default
+  upPastTop: [] as number[], // times of swipes up past $25 (three in a row = ape mode)
   aped: null as { cardId: string; sizeUsd: number } | null, // last successful buy, for the shades
   pendingSize: 0,
 }
@@ -96,10 +101,15 @@ async function onMessage(m: ServerMsg) {
     case 'paired':
       state.tgUser = m.tgUser
       return status(pairedText(state.tgUser, state.wallet))
-    case 'settings':
+    case 'settings': {
       state.ape = m.ape
-      if (currentPage() === 'card') await drawCard()
+      if (currentPage() !== 'card') return
+      const shown = `ape mode ${m.ape ? 'ON' : 'off'}`
+      state.result = shown
+      await drawCard()
+      setTimeout(() => { if (state.result === shown) { state.result = ''; refreshActions() } }, APE_FLASH_MS)
       return
+    }
     case 'wallet':
       state.wallet = m.wallet
       if (currentPage() === 'card' && !state.buying) return refreshActions()
@@ -145,6 +155,15 @@ function buy(confirmFlags: boolean) {
 async function swipe(dir: -1 | 1) {
   const last = BUY_SIZES_USD.length - 1
   if (dir === 1 && state.selected === last && state.queue.length) return open(state.queue.shift()!)
+  if (dir === -1 && state.selected === 0) { // hidden: three swipes up past $25 within 2 s flips ape mode
+    const now = Date.now()
+    state.upPastTop = [...state.upPastTop.filter(t => now - t < APE_WINDOW_MS), now]
+    if (state.upPastTop.length >= APE_SWIPES) {
+      state.upPastTop = []
+      socket.send({ type: 'set_ape', ape: !state.ape })
+    }
+    return
+  }
   state.selected = Math.min(last, Math.max(0, state.selected + dir))
   state.result = ''
   await refreshActions()

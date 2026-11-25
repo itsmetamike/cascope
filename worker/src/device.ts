@@ -29,7 +29,7 @@ export class DeviceHub extends DurableObject<Env> {
   }
 
   private cards = async () => (await this.ctx.storage.get<Card[]>('cards')) ?? []
-  private ape = async () => (await this.ctx.storage.get<boolean>('ape')) ?? true // ape mode ships on
+  private ape = async () => (await this.ctx.storage.get<boolean>('ape')) ?? false // ape mode is a hidden extra, off until switched on
 
   // Key derivation runs once per object lifetime. The device id is stored on first connect.
   private key(deviceId?: string): Promise<BuyWalletKey | null> {
@@ -67,6 +67,8 @@ export class DeviceHub extends DurableObject<Env> {
     if (msg.type === 'dismiss') {
       const id = msg.cardId
       await this.ctx.storage.put('cards', (await this.cards()).filter(c => c.id !== id))
+    } else if (msg.type === 'set_ape') {
+      await this.setApe(msg.ape === true)
     } else if (msg.type === 'buy') {
       const result = await this.handleBuy(msg)
       ws.send(JSON.stringify({ type: 'buy_result', cardId: msg.cardId, ...result } satisfies ServerMsg))

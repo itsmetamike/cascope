@@ -17,6 +17,10 @@ const dm = (text, extra = {}) => fetch(`${WORKER}/dev/update`, {
   method: 'POST', headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ update_id: updateId++, message: { message_id: updateId, from: me, chat: { id: me.id, type: 'private' }, text, ...extra } }),
 })
+// up to $25, then three more swipes up within 2 s
+async function apeGesture() {
+  for (let i = 0; i < 5; i++) { await press('up'); await sleep(250) }
+}
 const fromChannel = title => ({ forward_origin: { type: 'channel', chat: { title } } })
 
 // The simulator keeps its console across runs, so only lines after the last match count.
@@ -58,11 +62,18 @@ if (code) {
   await shot('02_paired')
 }
 
-// 2. a clean CA from a channel: card, size, buy, full chart
+// 2. a clean CA from a channel: card, then the hidden gesture (three swipes up past $25) for ape mode
+await dm('/ape off') // start from the default, whatever an earlier run left behind
 await dm('🚀 CA: EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT', fromChannel('Alpha Calls'))
-await waitFor(/card \$NOT drawn/)
+await waitFor(/card \$NOT drawn.*ape off/)
 await sleep(800)
 await shot('03_card_clean')
+await apeGesture()
+await waitFor(/card \$NOT drawn.*ape clean/)
+await sleep(800)
+await shot('03b_ape_on')
+await sleep(2600) // the "ape mode ON" line clears
+await press('down')
 await press('down')
 await sleep(600)
 await press('double_click')
@@ -105,12 +116,10 @@ await press('long_press_release')
 await sleep(2500)
 await shot('08_hold_buy')
 
-// 4. ape mode off and back on, from the bot
-await dm('/ape off')
+// 4. the same hidden gesture switches ape mode back off (the default)
+await apeGesture()
 await waitFor(/drawn.*ape off/)
 await sleep(800)
 await shot('09_ape_off')
-await dm('/ape on')
-await waitFor(/drawn.*ape (clean|sketchy|rug|aped)/)
 
 console.log((await consoleLines()).filter(l => l.id >= 0 && /send|buy|card|<-/.test(l.text)).slice(-12).map(l => l.text).join('\n'))
