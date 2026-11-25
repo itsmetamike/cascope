@@ -4,11 +4,11 @@ import { BUY_SIZES_USD, type BuyWallet, type Card } from '@hu/shared/protocol'
 
 export const balanceLine = (w: BuyWallet | null) => (w ? `bal ${fmtGram(w.balance)} GRAM` : '')
 
-export const pairCodeText = (code: string) => `Heads Up\n\nsend this to the bot:\n/pair ${code}`
+export const pairCodeText = (code: string) => `CAScope\n\nsend this to the bot:\n/pair ${code}`
 
 export function pairedText(tgUser: string, w: BuyWallet | null) {
   const bal = balanceLine(w)
-  return `Heads Up\n\npaired: ${tgUser}\n${bal ? `${bal} · /wallet to top up\n` : ''}forward a CA to the bot`
+  return `CAScope\n\npaired: ${tgUser}\n${bal ? `${bal} · /wallet to top up\n` : ''}forward a CA to the bot`
 }
 
 export function statsText(c: Card): string {

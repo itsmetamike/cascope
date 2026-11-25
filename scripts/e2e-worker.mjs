@@ -77,7 +77,7 @@ check((await (await fetch(topupUrl.replace('/topup?', '/topup/info?'))).json()).
 check((await fetch(`${BASE}/topup/info?t=${'0'.repeat(32)}`)).status === 404, 'unknown top-up token is refused')
 const manifest = await (await fetch(`${BASE}/tonconnect-manifest.json`)).json()
 const icon = await fetch(manifest.iconUrl)
-check(manifest.name === 'Heads Up' && icon.ok && icon.headers.get('content-type') === 'image/png', 'TON Connect manifest and icon are served')
+check(manifest.name === 'CAScope' && icon.ok && icon.headers.get('content-type') === 'image/png', 'TON Connect manifest and icon are served')
 check((await fetch(topupUrl.replace('/topup?', '/topup/notify?'), { method: 'POST' })).ok, 'top-up notify starts the chain watch')
 const wd = await dm('/withdraw')
 console.log('  withdraw said:', wd)

@@ -25,7 +25,7 @@ const SWAP_GAS = toNano('0.31') // router forward gas seen on testnet: value = o
 export async function buyWallet(env: BuyWalletEnv, deviceId: string): Promise<BuyWalletKey | null> {
   const secret = (env.BUY_WALLET_SECRET ?? env.TON_MNEMONIC)?.trim()
   if (!secret) return null
-  const key = keyPairFromSeed(await sha256(`heads-up:buy-wallet:v1:${secret}:${deviceId}`))
+  const key = keyPairFromSeed(await sha256(`cascope:buy-wallet:v1:${secret}:${deviceId}`))
   const contract = WalletContractV5R1.create({ workchain: 0, publicKey: key.publicKey })
   // non-bounceable: safe to fund before the contract is deployed
   return { key, contract, address: contract.address.toString({ testOnly: true, bounceable: false }) }
@@ -79,7 +79,7 @@ export async function withdrawAll(env: BuyWalletEnv, w: BuyWalletKey | null, to?
   }
   const have = await balance(env, w.address)
   if (have <= GAS_RESERVE) return { ok: false, text: `nothing to withdraw (${nanoToGram(have).toFixed(3)} GRAM)` }
-  const n = await send(env, w, internal({ to: dest, value: 0n, bounce: false, body: 'Heads Up withdraw' }), SendMode.CARRY_ALL_REMAINING_BALANCE | SendMode.IGNORE_ERRORS)
+  const n = await send(env, w, internal({ to: dest, value: 0n, bounce: false, body: 'CAScope withdraw' }), SendMode.CARRY_ALL_REMAINING_BALANCE | SendMode.IGNORE_ERRORS)
   const destText = shortAddr(dest.toString({ testOnly: true, bounceable: false }))
   return { ok: true, text: `withdrawing ${fmtGram(nanoToGram(have))} GRAM → ${destText} · #${n}`, tx: `${w.address}#${n}` }
 }

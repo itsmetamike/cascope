@@ -6,8 +6,8 @@ import { deviceHub, directory, publicUrl, type Env } from './env'
 import { reply, textOf, displayName, seenIn, type TgMessage, type TgUpdate } from './telegram'
 
 const MAX_CAS_PER_MESSAGE = 3
-const NOT_PAIRED = 'Not paired yet. Open Heads Up on your G2 and send /pair <code>.'
-const START = 'Heads Up puts any contract address on your Even G2.\n\n1. Open the app on your glasses\n2. Send /pair <code> shown there\n3. Forward or paste a CA here, or add me to a group you admin and send /watch'
+const NOT_PAIRED = 'Not paired yet. Open CAScope on your G2 and send /pair <code>.'
+const START = 'CAScope puts any contract address on your Even G2.\n\n1. Open the app on your glasses\n2. Send /pair <code> shown there\n3. Forward or paste a CA here, or add me to a group you admin and send /watch'
 
 export async function handleUpdate(env: Env, update: TgUpdate): Promise<void> {
   const m = update.message ?? update.channel_post

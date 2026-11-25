@@ -1,4 +1,4 @@
-// Heads Up backend.
+// CAScope backend.
 // Telegram bot webhook -> CA detection -> token facts -> per-device Durable Object -> WebSocket
 // push to the G2 app. Buys run on TON testnet from a per-device buy wallet that the user funds
 // from Gram Wallet over TON Connect.

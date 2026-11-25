@@ -1,4 +1,4 @@
-# Heads Up
+# CAScope
 
 **A contract address lands in Telegram. Your Even G2 shows the chart, the facts and the rug flags. You buy with a gesture, from a wallet you funded once with Gram Wallet.**
 
@@ -17,7 +17,7 @@ People in TON trading groups and call channels who already forward CAs to bots, 
 ## How it works
 
 ```
-Telegram ──forward / paste CA──▶ @HeadsUp bot ──webhook──▶ Cloudflare Worker
+Telegram ──forward / paste CA──▶ @CAScopeBot ──webhook──▶ Cloudflare Worker
                                                             │ find CA (regex + TON checksum, no AI)
                                                             │ facts: TonAPI + GeckoTerminal (read-only)
                                                             │ rug flags (fixed thresholds)
@@ -50,7 +50,7 @@ Telegram ──forward / paste CA──▶ @HeadsUp bot ──webhook──▶ C
 
 ## Gram Wallet: funds once, the glasses spend
 
-Gram Wallet runs `tg-wallet-v1`, which has no extensions, so it can't approve a capped spender. Heads Up uses a small wallet per pair of glasses instead:
+Gram Wallet runs `tg-wallet-v1`, which has no extensions, so it can't approve a capped spender. CAScope uses a small wallet per pair of glasses instead:
 
 1. Each pair of glasses gets its own W5 **buy wallet**. Its key is derived in the Worker from `BUY_WALLET_SECRET` plus the device id, and never reaches the phone, the glasses or the `.ehpk`.
 2. `/wallet` → **Top up from Gram Wallet** opens a Mini App that connects Gram Wallet over **TON Connect** and sends one transfer. The link carries a random token, never the device id.

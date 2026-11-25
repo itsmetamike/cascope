@@ -1,4 +1,4 @@
-// Heads Up for Even G2: pair with the bot, get a card for every CA you forward, buy with a gesture.
+// CAScope for Even G2: pair with the bot, get a card for every CA you forward, buy with a gesture.
 // Card gestures: swipe = size (past $250 = next card) · double-tap = buy · hold = buy past flags · tap = full chart
 import { OsEventTypeList } from '@evenrealities/even_hub_sdk'
 import { BUY_SIZES_USD, type BuySize, type BuyWallet, type Card, type ServerMsg } from '@hu/shared/protocol'
@@ -170,10 +170,10 @@ async function deviceId(): Promise<string> {
   return id
 }
 
-await status('Heads Up\n\nconnecting…')
+await status('CAScope\n\nconnecting…')
 const id = await deviceId()
 log('device', id)
 const socket = connect(`${BACKEND.replace(/^http/, 'ws')}/ws?device=${id}`, m => { onMessage(m) }, {
   log,
-  onDrop: () => { if (!state.card) status('Heads Up\n\nreconnecting…') },
+  onDrop: () => { if (!state.card) status('CAScope\n\nreconnecting…') },
 })

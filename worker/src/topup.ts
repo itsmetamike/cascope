@@ -9,7 +9,7 @@ export const PRESETS_GRAM = [5, 10, 25]
 export const iconResponse = () =>
   new Response(icon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
 
-export const tonConnectManifest = (origin: string) => ({ url: origin, name: 'Heads Up', iconUrl: `${origin}/icon.png` })
+export const tonConnectManifest = (origin: string) => ({ url: origin, name: 'CAScope', iconUrl: `${origin}/icon.png` })
 
 const CSS = `
 :root{--bg:#000;--fg:#f2f2f2;--dim:#8d8d8d;--acc:#c6ff1a;--panel:#121212;--line:#2c2c2c}

@@ -1,15 +1,15 @@
 {
-  "package_id": "com.brutuslabs.headsup",
+  "package_id": "com.brutuslabs.cascope",
   "edition": "202601",
-  "name": "Heads Up",
+  "name": "CAScope",
   "version": "0.1.0",
   "min_sdk_version": "0.0.14",
   "entrypoint": "index.html",
   "permissions": [
     {
       "name": "network",
-      "desc": "Connects to the Heads Up server to receive token cards for contract addresses you forward to the Heads Up bot, and to place capped testnet buys.",
-      "whitelist": ["https://heads-up.REPLACE.workers.dev"]
+      "desc": "Connects to the CAScope server to receive token cards for contract addresses you forward to the CAScope bot, and to place capped testnet buys.",
+      "whitelist": ["https://cascope.REPLACE.workers.dev"]
     }
   ],
   "supported_languages": ["en"]
