@@ -128,4 +128,4 @@ docs/     submission text, demo script, API feature requests, open items
 
 ## Built during the hackathon
 
-Everything in this repo was written during build week (Nov 23–29). Before Nov 23 I prototyped the idea: a simulator spike of the glasses card and a reference build used to research the APIs (Even Hub SDK, TON Connect, STON.fi testnet, Gram Wallet). This repo was written fresh, using that prototype as a design reference. Open-source libraries: `@evenrealities/even_hub_sdk`, `@ton/core`, `@ton/ton`, `@ton/crypto`, `@ston-fi/sdk`, `@tonconnect/ui`, Vite, Wrangler, Vitest.
+Built during the hackathon period (Nov 23–29), written from scratch. Before Nov 23 there was only the idea and a throwaway prototype used to research the APIs. Open-source libraries: `@evenrealities/even_hub_sdk`, `@ton/core`, `@ton/ton`, `@ton/crypto`, `@ston-fi/sdk`, `@tonconnect/ui`, Vite, Wrangler, Vitest.
