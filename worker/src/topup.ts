@@ -4,7 +4,7 @@
 // balance and the funder from the chain itself.
 import icon from '../assets/icon.png'
 
-export const PRESETS_GRAM = [5, 10, 25]
+export const PRESETS_GRAM = [0.5, 1, 1.5] // testnet sizing: $1 = 0.001 GRAM, so 1 GRAM covers ten $100 orders
 
 export const iconResponse = () =>
   new Response(icon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
