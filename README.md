@@ -4,7 +4,7 @@
 
 > **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub)
 > **Tracks:** Track 2 · Crypto & DeFi (**Gram Wallet**) · Track 1 · Messaging & News (**Telegram**) · **Best Telegram Integration**
-> **Demo Video:** _[Add final YouTube / Loom / DoraHacks video URL]_ · **Live Bot:** [@CAScopeBot](https://t.me/CAScopeBot)
+> **Demo Video:** [Watch on YouTube](https://youtu.be/6_HB59A_Jww) · **Live Bot:** [@CAScopeBot](https://t.me/CAScopeBot)
 
 ![CAScope live card on Even G2](shots/card_clean.png)
 
