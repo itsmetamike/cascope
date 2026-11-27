@@ -1,14 +1,23 @@
-// Renders video.html frame by frame with headless Brave and pipes the frames to ffmpeg.
-//   node render.mjs stills 1,20,36,...   -> out/still_<t>.png for review
-//   node render.mjs video [from] [to]    -> out/cascope.mp4 (30 fps, 1920x1080)
+// Renders video.html frame by frame with headless Chrome/Brave and pipes the frames to ffmpeg.
+//   node render.mjs stills 1,20,36,...         -> out/still_<t>.png for review
+//   node render.mjs video [from] [to] [audio]  -> out/cascope.mp4 (30 fps, 1920x1080)
 import { chromium } from 'playwright-core'
 import { spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 
-const [mode = 'stills', a = '', b = ''] = process.argv.slice(2)
+const [mode = 'stills', a = '', b = '', audioArg = ''] = process.argv.slice(2)
 const FPS = 30
 mkdirSync('out', { recursive: true })
-const browser = await chromium.launch({ executablePath: '/usr/bin/brave-browser', args: ['--disable-gpu', '--hide-scrollbars', '--force-color-profile=srgb'] })
+const chromeCandidates = [
+  process.env.CHROME_PATH,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  '/usr/bin/brave-browser',
+  '/usr/bin/google-chrome',
+].filter(Boolean)
+const executablePath = chromeCandidates.find(p => existsSync(p))
+if (!executablePath) throw new Error('No Chrome/Brave binary found; set CHROME_PATH')
+const browser = await chromium.launch({ executablePath, args: ['--disable-gpu', '--hide-scrollbars', '--force-color-profile=srgb'] })
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
 page.on('pageerror', e => console.error('page error:', e.message))
 await page.goto('file://' + process.cwd() + '/video.html')
@@ -23,9 +32,14 @@ if (mode === 'stills') {
   }
 } else {
   const from = Number(a || 0), to = Number(b || end)
+  const audioPath = audioArg || (existsSync('out/mix.wav') ? 'out/mix.wav' : '')
   const out = from === 0 && !b ? 'out/cascope.mp4' : `out/part_${from}_${to}.mp4`
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] })
+  const ffArgs = ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-']
+  if (audioPath && from === 0 && !b) ffArgs.push('-i', audioPath)
+  ffArgs.push('-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p')
+  if (audioPath && from === 0 && !b) ffArgs.push('-c:a', 'aac', '-b:a', '192k', '-shortest')
+  ffArgs.push('-movflags', '+faststart', out)
+  const ff = spawn('ffmpeg', ffArgs, { stdio: ['pipe', 'inherit', 'inherit'] })
   const n0 = Math.round(from * FPS), n1 = Math.round(to * FPS)
   const t0 = Date.now()
   for (let n = n0; n < n1; n++) {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CAScope demo</title>
+<title>CAScope demo v2</title>
 <style>
 @font-face { font-family: 'JB'; src: url('assets/fonts/jbmono.woff2') format('woff2'); font-weight: 100 800; }
 :root {
@@ -10,11 +10,12 @@
   --g-mid: #10b83a;
   --g-dim: #0c5f22;
   --g-faint: #06290f;
-  --ink: #d9ffe0;
+  --ink: #dcffe3;
   --muted: #7fbf8d;
   --bg: #000;
   --panel: #030d06;
   --warn: #ffd23f;
+  --err: #ff4d4d;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 1920px; height: 1080px; background: var(--bg); overflow: hidden; }
@@ -22,86 +23,137 @@ body { font-family: 'JB', ui-monospace, monospace; color: var(--ink); }
 #stage { position: absolute; inset: 0; overflow: hidden; }
 .scene { position: absolute; inset: 0; display: none; }
 .abs { position: absolute; }
-#scan { position: absolute; inset: 0; pointer-events: none; z-index: 50;
-  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.22) 2px 4px); }
-#vignette { position: absolute; inset: 0; pointer-events: none; z-index: 49;
-  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
-#flash { position: absolute; inset: 0; background: var(--g); opacity: 0; z-index: 48; pointer-events: none; mix-blend-mode: screen; }
+#grid { position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .07;
+  background-image: linear-gradient(to right, #00ff00 1px, transparent 1px), linear-gradient(to bottom, #00ff00 1px, transparent 1px);
+  background-size: 64px 64px; }
+#scan { position: absolute; inset: 0; pointer-events: none; z-index: 60;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.20) 2px 4px); }
+#vignette { position: absolute; inset: 0; pointer-events: none; z-index: 59;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 56%, rgba(0,0,0,.62) 100%); }
+#flash { position: absolute; inset: 0; background: var(--g); opacity: 0; z-index: 58; pointer-events: none; mix-blend-mode: screen; }
 
-/* captions */
-#cap { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); width: 1640px; text-align: center;
-  font-size: 33px; line-height: 1.38; font-weight: 500; color: var(--ink); z-index: 40; text-shadow: 0 0 18px rgba(0,0,0,.9); }
+/* captions & top corner note */
+#cap { position: absolute; left: 50%; bottom: 38px; transform: translateX(-50%); width: 1620px; text-align: center;
+  font-size: 31px; line-height: 1.32; font-weight: 500; color: var(--ink); z-index: 50;
+  text-shadow: 0 2px 22px rgba(0,0,0,.95), 0 0 10px rgba(0,0,0,.9); }
 #cap b { color: var(--g); font-weight: 700; }
-#note { position: absolute; right: 34px; top: 26px; font-size: 17px; color: var(--muted); z-index: 40; letter-spacing: .02em; }
-#brand { position: absolute; left: 34px; top: 24px; z-index: 40; }
+#note { position: absolute; right: 34px; top: 22px; font-size: 16px; color: var(--muted); z-index: 50; letter-spacing: .02em; opacity: .9; }
+
+/* monochrome phosphor emoji filter */
+.em { display: inline-block; filter: grayscale(1) sepia(1) hue-rotate(76deg) saturate(5) brightness(1.05); }
 
 /* phone (our own chat panel, not any app's UI) */
-.phone { position: absolute; width: 430px; height: 860px; border: 2px solid var(--g-dim); border-radius: 46px; background: #010603;
-  box-shadow: 0 0 0 8px #020a04, 0 0 60px rgba(0,255,0,.10); overflow: hidden; }
-.phone .top { height: 92px; border-bottom: 1px solid var(--g-faint); padding: 34px 26px 0; display: flex; align-items: center; gap: 14px; }
-.phone .ava { width: 42px; height: 42px; border-radius: 50%; border: 2px solid var(--g-mid); display: grid; place-items: center; color: var(--g); font-weight: 700; font-size: 18px; }
-.phone .title { font-size: 21px; font-weight: 700; color: var(--ink); }
-.phone .sub { font-size: 15px; color: var(--muted); margin-top: 2px; }
-.phone .msgs { position: absolute; top: 92px; bottom: 84px; left: 0; right: 0; padding: 18px 18px 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; overflow: hidden; }
-.phone .inp { position: absolute; left: 16px; right: 16px; bottom: 18px; height: 50px; border: 1.5px solid var(--g-faint); border-radius: 25px; padding: 0 20px; display: flex; align-items: center; font-size: 17px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.phone { position: absolute; width: 440px; height: 780px; border: 2px solid var(--g-dim); border-radius: 42px; background: #010603;
+  box-shadow: 0 0 0 8px #020a04, 0 0 60px rgba(0,255,0,.11); overflow: hidden; transform-origin: center center; z-index: 10; }
+.phone .sbar { height: 28px; padding: 8px 24px 0; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); opacity: .75; }
+.phone .top { height: 72px; border-bottom: 1px solid var(--g-faint); padding: 6px 22px 0; display: flex; align-items: center; gap: 13px; }
+.phone .ava { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--g-mid); display: grid; place-items: center; color: var(--g); font-weight: 700; font-size: 17px; flex-shrink: 0; }
+.phone .title { font-size: 20px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.phone .badge { font-size: 11px; font-weight: 800; color: #000; background: var(--g); padding: 2px 7px; border-radius: 5px; letter-spacing: .06em; }
+.phone .sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.phone .msgs { position: absolute; top: 100px; bottom: 78px; left: 0; right: 0; padding: 14px 16px 8px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; overflow: hidden; }
+.phone .inp { position: absolute; left: 16px; right: 16px; bottom: 16px; height: 46px; border: 1.5px solid var(--g-faint); border-radius: 23px; padding: 0 18px; display: flex; align-items: center; font-size: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .phone .inp.typing { color: var(--ink); border-color: var(--g-dim); }
-.phone .inp .cur { display: inline-block; width: 9px; height: 20px; background: var(--g); margin-left: 2px; vertical-align: -3px; }
-.msg { max-width: 84%; padding: 11px 15px 10px; border-radius: 18px; font-size: 17px; line-height: 1.38; word-break: break-all; transform-origin: bottom left; }
-.msg.in { align-self: flex-start; background: #07160b; border: 1px solid var(--g-faint); border-bottom-left-radius: 6px; }
-.msg.out { align-self: flex-end; background: #0b3317; border: 1px solid var(--g-dim); border-bottom-right-radius: 6px; transform-origin: bottom right; }
-.msg.sys { align-self: center; font-size: 14px; color: var(--muted); padding: 4px 12px; border: 1px solid var(--g-faint); border-radius: 12px; }
-.msg .who { font-size: 14px; font-weight: 700; color: var(--g); margin-bottom: 3px; word-break: normal; }
+.phone .inp .cur { display: inline-block; width: 8px; height: 18px; background: var(--g); margin-left: 2px; vertical-align: -3px; }
+.msg { max-width: 88%; padding: 10px 14px 9px; border-radius: 16px; font-size: 16px; line-height: 1.38; word-break: normal; overflow-wrap: break-word; transform-origin: bottom left; }
+.msg.dim { opacity: .45 !important; }
+.msg.in { align-self: flex-start; background: #07160b; border: 1px solid var(--g-faint); border-bottom-left-radius: 5px; }
+.msg.out { align-self: flex-end; background: #0b3317; border: 1px solid var(--g-dim); border-bottom-right-radius: 5px; transform-origin: bottom right; }
+.msg.sys { align-self: center; font-size: 13px; color: var(--muted); padding: 4px 12px; border: 1px solid var(--g-faint); border-radius: 12px; }
+.msg .who { font-size: 13px; font-weight: 700; color: var(--g); margin-bottom: 3px; }
 .msg .who .tag { color: var(--muted); font-weight: 400; margin-left: 6px; }
-.msg .fwd { font-size: 14px; color: var(--muted); border-left: 2px solid var(--g-mid); padding-left: 8px; margin-bottom: 5px; word-break: normal; }
-.msg .btn { margin-top: 10px; border: 1.5px solid var(--g); color: var(--g); border-radius: 12px; text-align: center; padding: 9px; font-weight: 700; word-break: normal; position: relative; overflow: hidden; }
-.msg .ca { color: var(--g); }
-.msg pre { font-family: inherit; white-space: pre-wrap; }
+.msg .fwd { font-size: 13px; color: var(--muted); border-left: 2px solid var(--g-mid); padding-left: 8px; margin-bottom: 4px; }
+.msg .btn { margin-top: 9px; border: 1.5px solid var(--g); color: var(--g); border-radius: 11px; text-align: center; padding: 9px; font-weight: 700; background: rgba(0,255,0,.06); }
+.msg .ca { color: var(--g); word-break: break-all; font-size: 14.5px; }
+.msg .meta { display: block; text-align: right; font-size: 11px; color: var(--muted); margin-top: 4px; opacity: .75; }
+.msg pre { font-family: inherit; white-space: pre-wrap; word-break: normal; overflow-wrap: break-word; }
 .tap { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border: 3px solid var(--g); border-radius: 50%; pointer-events: none; z-index: 30; }
 
-/* mini app inside the phone (our own top-up page) */
-.app { position: absolute; top: 92px; left: 0; right: 0; bottom: 0; background: #000; padding: 22px 20px; display: none; }
-.app h1 { font-size: 24px; margin-bottom: 6px; }
-.app .lead { font-size: 15px; color: var(--muted); margin-bottom: 16px; line-height: 1.4; }
-.app .panel { background: #07120a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-.app .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-.app .big { font-size: 30px; color: var(--g); }
-.app .addr { font-size: 12px; color: var(--muted); word-break: break-all; }
+/* mini app inside the phone */
+.app { position: absolute; top: 100px; left: 0; right: 0; bottom: 0; background: #000; padding: 16px 18px; display: none; }
+.app .mab { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: #000; background: var(--g); padding: 3px 9px; border-radius: 5px; margin-bottom: 10px; }
+.app h1 { font-size: 22px; margin-bottom: 5px; }
+.app .lead { font-size: 13.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.38; }
+.app .panel { background: #07120a; border: 1px solid var(--g-faint); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+.app .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.app .big { font-size: 28px; color: var(--g); font-weight: 700; }
+.app .addr { font-size: 11.5px; color: var(--muted); word-break: break-all; margin-top: 2px; }
 .app .sizes { display: flex; gap: 8px; }
-.app .sizes div, .app .custom { flex: 1; border: 1px solid #234; border-color: var(--g-faint); border-radius: 10px; padding: 11px 0; text-align: center; font-size: 16px; }
-.app .sizes .on { border-color: var(--g); color: var(--g); }
-.app .custom { margin-top: 8px; text-align: left; padding-left: 14px; color: var(--muted); }
-.app .connect { margin: 4px auto 12px; width: 190px; text-align: center; border-radius: 22px; padding: 10px; font-weight: 700; font-size: 16px; background: #0b3317; border: 1.5px solid var(--g-mid); color: var(--ink); }
-.app .send { border-radius: 12px; padding: 13px; text-align: center; font-weight: 800; font-size: 17px; background: var(--g); color: #000; }
+.app .sizes div, .app .custom { flex: 1; border: 1px solid var(--g-faint); border-radius: 9px; padding: 9px 0; text-align: center; font-size: 15px; }
+.app .sizes .on { border-color: var(--g); color: var(--g); background: rgba(0,255,0,.08); }
+.app .custom { margin-top: 7px; text-align: left; padding-left: 12px; color: var(--muted); font-size: 14px; }
+.app .connect { margin: 4px auto 10px; width: 196px; text-align: center; border-radius: 20px; padding: 9px; font-weight: 700; font-size: 15px; background: #0b3317; border: 1.5px solid var(--g-mid); color: var(--ink); }
+.app .send { border-radius: 11px; padding: 11px; text-align: center; font-weight: 800; font-size: 16px; background: var(--g); color: #000; }
 .app .send.off { background: #0b3317; color: var(--muted); }
-.app .note2 { margin-top: 12px; font-size: 15px; color: var(--muted); min-height: 22px; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 420px; background: #041008; border-top: 2px solid var(--g-mid); border-radius: 26px 26px 0 0; padding: 26px 24px; display: none; }
-.sheet .k { font-size: 14px; color: var(--muted); }
-.sheet .v { font-size: 20px; margin-bottom: 14px; word-break: break-all; }
-.sheet .ok { margin-top: 10px; border-radius: 12px; padding: 13px; text-align: center; font-weight: 800; background: var(--g); color: #000; }
+.app .note2 { margin-top: 10px; font-size: 14px; color: var(--g); min-height: 20px; text-align: center; font-weight: 600; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 390px; background: #041008; border-top: 2px solid var(--g); border-radius: 24px 24px 0 0; padding: 22px; display: none; box-shadow: 0 -20px 60px rgba(0,0,0,.85); }
+.sheet .k { font-size: 13px; color: var(--muted); }
+.sheet .v { font-size: 19px; margin-bottom: 12px; word-break: break-all; font-weight: 600; }
+.sheet .ok { margin-top: 8px; border-radius: 11px; padding: 12px; text-align: center; font-weight: 800; background: var(--g); color: #000; font-size: 17px; }
 
-/* the lens */
-.lens { position: absolute; width: 1152px; height: 576px; border-radius: 30px; }
-.lens .ring { position: absolute; inset: -14px; border: 2px solid var(--g-mid); border-radius: 40px; box-shadow: 0 0 40px rgba(0,255,0,.18), inset 0 0 30px rgba(0,255,0,.08); }
-.lens .lab { position: absolute; top: -50px; left: 0; font-size: 17px; color: var(--muted); letter-spacing: .12em; }
+/* the lens (real 576x288 scaled 2x -> 1152x576) */
+.lens { position: absolute; width: 1152px; height: 576px; border-radius: 26px; z-index: 15; }
+.lens .ring { position: absolute; inset: -14px; border: 2px solid var(--g-mid); border-radius: 36px;
+  box-shadow: 0 0 46px rgba(0,255,0,.18), inset 0 0 32px rgba(0,255,0,.07); pointer-events: none; }
+.lens .hudbar { position: absolute; top: -48px; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; }
+.lens .lab { font-size: 16px; color: var(--muted); letter-spacing: .12em; display: flex; align-items: center; gap: 8px; }
+.lens .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--g); box-shadow: 0 0 10px var(--g); display: inline-block; }
+.lens .state { font-size: 14px; font-weight: 700; letter-spacing: .1em; color: var(--g); border: 1px solid var(--g-dim); background: rgba(0,255,0,.07); padding: 3px 12px; border-radius: 20px; }
+.lens .viewport { position: absolute; inset: 0; border-radius: 20px; overflow: hidden; background: #000; }
+.lens .inner { position: absolute; inset: 0; transform-origin: center center; }
 .lens img { position: absolute; inset: 0; width: 1152px; height: 576px; opacity: 0; image-rendering: pixelated; }
-.hl { position: absolute; border: 2.5px solid var(--warn); border-radius: 6px; box-shadow: 0 0 18px rgba(255,210,63,.45); opacity: 0; }
-.hl .t { position: absolute; left: -2px; bottom: calc(100% + 8px); white-space: nowrap; background: #000; color: var(--warn); border: 1.5px solid var(--warn); border-radius: 6px; padding: 4px 12px; font-size: 21px; font-weight: 700; }
-.hl.below .t { bottom: auto; top: calc(100% + 8px); }
-.chip { position: absolute; padding: 10px 22px; border: 2px solid var(--g); border-radius: 30px; color: var(--g); font-weight: 800; font-size: 24px; letter-spacing: .08em; background: #000; opacity: 0; white-space: nowrap; }
-.chip.x { border-color: #ff4d4d; color: #ff4d4d; }
-.chip .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--g); border-radius: 2px; }
+.lens .standby { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: radial-gradient(ellipse at center, #041308 0%, #000 75%); color: var(--muted); font-size: 22px; letter-spacing: .12em; z-index: 6; pointer-events: none; opacity: 0; }
+.lens .standby .small { font-size: 15px; color: var(--g-dim); letter-spacing: .08em; }
+
+/* spotlight highlight: dims outside, ZERO vertical lines slicing card text */
+.hl-wrap { position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 8; }
+.hl-box { position: absolute; border: 2.5px solid var(--warn); border-radius: 8px;
+  box-shadow: 0 0 0 2000px rgba(0,0,0,.46), 0 0 22px rgba(255,210,63,.55); }
+.hl-tag { position: absolute; white-space: nowrap; background: #050500; color: var(--warn); border: 1.5px solid var(--warn);
+  border-radius: 7px; padding: 5px 14px; font-size: 19px; font-weight: 700; box-shadow: 0 4px 18px rgba(0,0,0,.85); }
+
+/* R1 Ring / G2 Temple Gesture Widget */
+.chip { position: absolute; padding: 10px 20px 10px 16px; border: 2px solid var(--g); border-radius: 30px; color: var(--g);
+  font-weight: 800; font-size: 21px; letter-spacing: .07em; background: rgba(0,8,2,.94); opacity: 0; white-space: nowrap;
+  display: flex; align-items: center; gap: 11px; z-index: 30; box-shadow: 0 0 24px rgba(0,255,0,.22); overflow: hidden; }
+.chip .gicon { width: 22px; height: 22px; border: 2px solid currentColor; border-radius: 50%; position: relative; flex-shrink: 0; }
+.chip .gicon::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: currentColor; }
+.chip.x { border-color: var(--err); color: var(--err); box-shadow: 0 0 24px rgba(255,77,77,.28); }
+.chip .bar { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--g); width: 0; }
 
 /* proof panel */
-.proof { position: absolute; width: 760px; padding: 22px 26px; border: 1.5px solid var(--g-mid); border-radius: 16px; background: var(--panel); font-size: 19px; line-height: 1.6; opacity: 0; }
-.proof .h { color: var(--g); font-weight: 800; letter-spacing: .12em; font-size: 16px; margin-bottom: 8px; }
-.proof .k { color: var(--muted); display: inline-block; width: 128px; }
+.proof { position: absolute; width: 920px; padding: 18px 24px; border: 1.5px solid var(--g-mid); border-radius: 16px;
+  background: rgba(3,13,6,.95); font-size: 18px; line-height: 1.52; opacity: 0; z-index: 25; box-shadow: 0 8px 40px rgba(0,0,0,.75); }
+.proof .hrow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.proof .h { color: var(--g); font-weight: 800; letter-spacing: .12em; font-size: 15px; }
+.proof .vbadge { font-size: 12px; font-weight: 800; color: #000; background: var(--g); padding: 2px 9px; border-radius: 5px; letter-spacing: .08em; }
+.proof .k { color: var(--muted); display: inline-block; width: 116px; }
 .proof .v { color: var(--ink); }
-.big-line { position: absolute; left: 0; right: 0; text-align: center; }
+.proof .tx { color: var(--g); font-weight: 600; }
+
+/* Ape Mode external HUD meter */
+.dmeter { position: absolute; display: flex; align-items: center; gap: 14px; font-size: 19px; font-weight: 800; color: var(--g); letter-spacing: .1em; z-index: 25; opacity: 0; }
+.dmeter .bars { display: flex; gap: 5px; }
+.dmeter .b { width: 18px; height: 22px; border: 2px solid var(--g-dim); background: #000; }
+.dmeter .b.on { background: var(--g); border-color: var(--g); box-shadow: 0 0 10px var(--g); }
+
+/* Split HUD cards (Business + Safety) */
+.hudcard { position: absolute; width: 780px; padding: 34px 38px; border: 2px solid var(--g-mid); border-radius: 20px;
+  background: rgba(3,13,6,.92); box-shadow: 0 0 40px rgba(0,255,0,.10); z-index: 15; }
+.hudcard .eyebrow { font-size: 14px; letter-spacing: .14em; color: var(--muted); margin-bottom: 14px; }
+.hudcard ul { list-style: none; display: flex; flex-direction: column; gap: 18px; margin-top: 24px; }
+.hudcard li { font-size: 25px; line-height: 1.38; color: var(--ink); display: flex; gap: 12px; }
+.hudcard li .ar { color: var(--g); font-weight: 800; }
+.hudcard li b { color: var(--g); }
+
+.big-line { position: absolute; left: 0; right: 0; text-align: center; z-index: 15; }
 .pixel { image-rendering: pixelated; filter: drop-shadow(0 0 10px rgba(0,255,0,.55)); }
 .diag text { font-family: 'JB'; }
 </style>
 </head>
 <body>
+<div id="grid"></div>
 <div id="stage"></div>
 <div id="cap"></div>
 <div id="note"></div>
@@ -109,19 +161,19 @@ body { font-family: 'JB', ui-monospace, monospace; color: var(--ink); }
 <div id="vignette"></div>
 <div id="scan"></div>
 <script>
-// ======================= tiny timeline engine =======================
-const FPS = 30
+// ======================= timeline engine =======================
 const stage = document.getElementById('stage')
 const capEl = document.getElementById('cap'), noteEl = document.getElementById('note'), flashEl = document.getElementById('flash')
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const prog = (t, a, b) => clamp((t - a) / (b - a))
 const easeOut = x => 1 - Math.pow(1 - x, 3)
 const easeInOut = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
-const pop = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2) // overshoot
-const fadeIO = (t, a, b, f = .25) => Math.min(prog(t, a, a + f), 1 - prog(t, b - f, b))
+const pop = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2)
+const fadeIO = (t, a, b, f = .22) => Math.min(prog(t, a, a + f), 1 - prog(t, b - f, b))
 const h = (tag, cls, html, parent) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.append(e); return e }
 const at = (e, x, y) => { e.style.left = x + 'px'; e.style.top = y + 'px'; return e }
 const rnd = s => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
+const em = s => `<span class="em">${s}</span>`
 
 const scenes = []
 let T_END = 0
@@ -131,30 +183,27 @@ function scene(start, dur, build) {
   scenes.push({ start, dur, root, upd })
   T_END = Math.max(T_END, start + dur)
 }
-const captions = [] // [start, end, html]
+const captions = [], notes = [], shakes = [], flashes = []
 const cap = (a, b, html) => captions.push([a, b, html])
-const notes = []
 const note = (a, b, text) => notes.push([a, b, text])
-const shakes = [] // [start, dur, amp]
-const flashes = [] // [time, strength]
 
 window.seek = t => {
   for (const s of scenes) {
     const lt = t - s.start
     const on = lt >= 0 && lt < s.dur
     s.root.style.display = on ? 'block' : 'none'
-    if (on) { s.root.style.opacity = Math.min(prog(lt, 0, .18), 1 - prog(lt, s.dur - .18, s.dur)); s.upd(lt) }
+    if (on) { s.root.style.opacity = Math.min(prog(lt, 0, .14), 1 - prog(lt, s.dur - .14, s.dur)); s.upd(lt) }
   }
   const c = captions.find(([a, b]) => t >= a && t < b)
   capEl.innerHTML = c ? c[2] : ''
-  capEl.style.opacity = c ? fadeIO(t, c[0], c[1], .3) : 0
+  capEl.style.opacity = c ? fadeIO(t, c[0], c[1], .22) : 0
   const n = notes.find(([a, b]) => t >= a && t < b)
   noteEl.textContent = n ? n[2] : ''
   let dx = 0, dy = 0
   for (const [a, d, amp] of shakes) if (t >= a && t < a + d) { const k = amp * (1 - (t - a) / d); const f = Math.floor(t * 30); dx += (rnd(f) - .5) * 2 * k; dy += (rnd(f + 99) - .5) * 2 * k }
   stage.style.transform = `translate(${dx}px, ${dy}px)`
   let fl = 0
-  for (const [a, s] of flashes) if (t >= a && t < a + .35) fl = Math.max(fl, s * (1 - (t - a) / .35))
+  for (const [a, s] of flashes) if (t >= a && t < a + .32) fl = Math.max(fl, s * (1 - (t - a) / .32))
   flashEl.style.opacity = fl
 }
 
@@ -229,26 +278,30 @@ function kaiju(mood, cell) {
 }
 
 // ======================= components =======================
-function phone(root, x, y, title, sub, avatar) {
+function phone(root, x, y, title, sub, avatar, badge = '') {
   const p = at(h('div', 'phone', null, root), x, y)
-  const top = h('div', 'top', `<div class="ava">${avatar}</div><div><div class="title">${title}</div><div class="sub">${sub}</div></div>`, p)
+  h('div', 'sbar', '<span>11:42</span><span>5G · BLE</span>', p)
+  const top = h('div', 'top', `<div class="ava">${avatar}</div><div><div class="title">${title}${badge ? `<span class="badge">${badge}</span>` : ''}</div><div class="sub">${sub}</div></div>`, p)
   const msgs = h('div', 'msgs', null, p)
   const inp = h('div', 'inp', 'Message', p)
-  const list = []
-  const typing = [] // [a, b, text]
-  const api = {
+  const list = [], typing = []
+  let dimAfter = null
+  return {
     el: p, top, msgs,
     msg(t, side, body, o = {}) {
-      const m = h('div', 'msg ' + side, null, msgs)
-      m.innerHTML = (o.who ? `<div class="who">${o.who}${o.tag ? `<span class="tag">${o.tag}</span>` : ''}</div>` : '') + (o.fwd ? `<div class="fwd">${o.fwd}</div>` : '') + body + (o.btn ? `<div class="btn">${o.btn}</div>` : '')
+      const m = h('div', 'msg ' + side + (o.dim ? ' dim' : ''), null, msgs)
+      const timeStr = o.time ? `<span class="meta">${o.time}${side === 'out' ? ' ✓✓' : ''}</span>` : ''
+      m.innerHTML = (o.who ? `<div class="who">${o.who}${o.tag ? `<span class="tag">${o.tag}</span>` : ''}</div>` : '')
+        + (o.fwd ? `<div class="fwd">${o.fwd}</div>` : '') + body + (o.btn ? `<div class="btn">${o.btn}</div>` : '') + timeStr
       list.push({ t, m }); return m
     },
     type(a, b, text) { typing.push([a, b, text]) },
+    recedeAt(t) { dimAfter = t },
     update(t) {
       for (const { t: a, m } of list) {
         const on = t >= a
         m.style.display = on ? '' : 'none'
-        if (on) { const k = pop(prog(t, a, a + .32)); m.style.transform = `scale(${.6 + .4 * k})`; m.style.opacity = prog(t, a, a + .15) }
+        if (on) { const k = pop(prog(t, a, a + .28)); m.style.transform = `scale(${.7 + .3 * k})`; m.style.opacity = prog(t, a, a + .12) }
       }
       const ty = typing.find(([a, b]) => t >= a && t < b + .05)
       if (ty) {
@@ -257,43 +310,82 @@ function phone(root, x, y, title, sub, avatar) {
         inp.innerHTML = ty[2].slice(0, n).replace(/</g, '&lt;') + (Math.floor(t * 3) % 2 === 0 ? '<span class="cur"></span>' : '')
         inp.scrollLeft = 9999
       } else { inp.className = 'inp'; inp.textContent = 'Message' }
+      if (dimAfter !== null) {
+        const k = easeOut(prog(t, dimAfter, dimAfter + .55))
+        p.style.opacity = 1 - .62 * k
+        p.style.transform = `scale(${1 - .04 * k})`
+      }
     },
   }
-  return api
 }
-function lens(root, x, y, label) {
+
+function lens(root, x, y, label = 'EVEN G2 · 576×288 MONOCHROME · LIVE', stateText = '') {
   const L = at(h('div', 'lens', null, root), x, y)
-  h('div', 'ring', null, L)
-  if (label) h('div', 'lab', label, L)
-  const imgs = {}
-  const seq = [] // [t, name]
-  const hls = []
-  const api = {
-    el: L,
-    show(t, name) {
-      if (!imgs[name]) { const i = h('img', null, null, L); i.src = `assets/lens/${name}.png`; imgs[name] = i; window.__imgs.push(i) }
+  const ring = h('div', 'ring', null, L)
+  const bar = h('div', 'hudbar', `<div class="lab"><span class="dot"></span>${label}</div>${stateText ? `<div class="state">${stateText}</div>` : ''}`, L)
+  const stateEl = bar.querySelector('.state')
+  const vp = h('div', 'viewport', null, L)
+  const inner = h('div', 'inner', null, vp)
+  const standby = h('div', 'standby', `<div>EVEN G2 · STANDBY</div><div class="small">AWAITING GRAM WALLET TOP-UP…</div>`, vp)
+  const imgs = {}, seq = [], hls = [], zooms = [], locks = []
+  let standbyRange = null
+  return {
+    el: L, stateEl,
+    show(t, name, lock = false) {
+      if (!imgs[name]) { const i = h('img', null, null, inner); i.src = `assets/lens/${name}.png`; imgs[name] = i; window.__imgs.push(i) }
       seq.push([t, name]); seq.sort((a, b) => a[0] - b[0])
+      if (lock) locks.push(t)
     },
-    hl(a, b, x, y, w, hh, text, below) {
-      const e = at(h('div', 'hl' + (below ? ' below' : ''), `<div class="t">${text}</div>`, L), x, y)
-      e.style.width = w + 'px'; e.style.height = hh + 'px'; hls.push([a, b, e])
-      // the label sits under the lens, tied to its box by a line, so it never covers card text
-      const tl = e.querySelector('.t'); tl.style.bottom = 'auto'; tl.style.top = (576 + 30 - y) + 'px'
-      tl.style.left = '-14px'
-      const ln = h('div', null, null, e); ln.style.cssText = `position:absolute;left:-12px;top:${hh / 2}px;width:2px;background:#ffd23f;height:${576 + 30 - y - hh / 2}px`
-      const st = h('div', null, null, e); st.style.cssText = `position:absolute;left:-12px;top:${hh / 2}px;width:12px;height:2px;background:#ffd23f`
+    standbyUntil(t) { standbyRange = t },
+    // Clean spotlight highlight: dims rest of lens, places pill cleanly adjacent with zero slicing lines
+    hl(a, b, x, y, w, hh, text, place = 'below') {
+      const wrap = h('div', 'hl-wrap', null, vp)
+      const box = at(h('div', 'hl-box', null, wrap), x, y); box.style.width = w + 'px'; box.style.height = hh + 'px'
+      const tag = h('div', 'hl-tag', text, wrap)
+      if (place === 'above') { tag.style.left = clamp(x, 12, 820) + 'px'; tag.style.top = Math.max(10, y - 46) + 'px' }
+      else if (place === 'left') { tag.style.right = (1152 - x + 14) + 'px'; tag.style.top = clamp(y + hh / 2 - 19, 12, 524) + 'px' }
+      else { tag.style.left = clamp(x, 12, 820) + 'px'; tag.style.top = Math.min(524, y + hh + 12) + 'px' }
+      hls.push([a, b, wrap, box])
     },
+    zoom(a, b, scale, ox = 50, oy = 50) { zooms.push([a, b, scale, ox, oy]) },
     update(t) {
       let cur = null
       for (const [a, n] of seq) if (t >= a) cur = n
-      for (const [n, i] of Object.entries(imgs)) i.style.opacity = n === cur ? 1 : 0
-      for (const [a, b, e] of hls) { const k = fadeIO(t, a, b, .2); e.style.opacity = k; e.style.transform = `scale(${1 + .06 * (1 - easeOut(prog(t, a, a + .3)))})` }
+      const asleep = standbyRange !== null && t < standbyRange
+      standby.style.opacity = asleep ? 1 : 0
+      for (const [n, i] of Object.entries(imgs)) i.style.opacity = (!asleep && n === cur) ? 1 : 0
+      // Spotlight highlights
+      for (const [a, b, wrap, box] of hls) {
+        const k = fadeIO(t, a, b, .18)
+        wrap.style.opacity = k
+        box.style.transform = `scale(${1 + .04 * (1 - easeOut(prog(t, a, a + .25)))})`
+      }
+      // Subtle Ken Burns / impact zoom + arrival lock-in
+      let sc = 1, ox = 50, oy = 50
+      for (const [a, b, target, x0, y0] of zooms) {
+        if (t >= a && t < b) {
+          const k = easeOut(prog(t, a, a + .35)) * (1 - prog(t, b - .25, b) * .5)
+          sc = Math.max(sc, 1 + (target - 1) * k); ox = x0; oy = y0
+        }
+      }
+      let ringGlow = 0
+      for (const lt0 of locks) {
+        if (t >= lt0 && t < lt0 + .45) {
+          const k = 1 - prog(t, lt0, lt0 + .45)
+          ringGlow = Math.max(ringGlow, k)
+          sc *= (1 - .015 * k)
+        }
+      }
+      inner.style.transformOrigin = `${ox}% ${oy}%`
+      inner.style.transform = `scale(${sc.toFixed(4)})`
+      ring.style.borderColor = ringGlow > .1 ? '#00ff00' : ''
+      ring.style.boxShadow = ringGlow > .1 ? `0 0 ${46 + 40 * ringGlow}px rgba(0,255,0,${.18 + .4 * ringGlow}), inset 0 0 36px rgba(0,255,0,${.1 + .25 * ringGlow})` : ''
     },
   }
-  return api
 }
+
 function chip(root, x, y, text, cls = '') {
-  const c = at(h('div', 'chip ' + cls, text, root), x, y)
+  const c = at(h('div', 'chip ' + cls, `<span class="gicon"></span><span>${text}</span>`, root), x, y)
   const spans = []
   return {
     span(a, b) { spans.push([a, b]) },
@@ -301,332 +393,447 @@ function chip(root, x, y, text, cls = '') {
     update(t) {
       let o = 0
       for (const [a, b, bar] of spans) {
-        if (t >= a && t < b) { o = Math.max(o, fadeIO(t, a, b, .12)); c.style.transform = `scale(${.85 + .15 * pop(prog(t, a, a + .25))})`; if (bar) bar.style.width = (100 * prog(t, a + .1, a + .1 + .7)) + '%' }
+        if (t >= a && t < b) {
+          o = Math.max(o, fadeIO(t, a, b, .10))
+          c.style.transform = `scale(${.86 + .14 * pop(prog(t, a, a + .22))})`
+          if (bar) bar.style.width = (100 * prog(t, a + .08, a + .08 + .72)) + '%'
+        }
       }
       c.style.opacity = o
     },
   }
 }
+
 function tapAt(root, x, y, a) {
   const e = at(h('div', 'tap', null, root), x, y)
-  return t => { const k = prog(t, a, a + .45); e.style.opacity = t >= a && k < 1 ? 1 - k : 0; e.style.transform = `scale(${.4 + 1.1 * k})` }
-}
-function proof(root, x, y, head, rows) {
-  const p = at(h('div', 'proof', `<div class="h">${head}</div>` + rows.map(([k, v]) => `<div><span class="k">${k}</span><span class="v">${v}</span></div>`).join(''), root), x, y)
-  return (t, a, b = 999) => { const k = fadeIO(t, a, b, .25); p.style.opacity = k; p.style.transform = `translateY(${20 * (1 - easeOut(prog(t, a, a + .35)))}px)` }
+  return t => { const k = prog(t, a, a + .42); e.style.opacity = t >= a && k < 1 ? 1 - k : 0; e.style.transform = `scale(${.4 + 1.15 * k})` }
 }
 
-// ======================= real data =======================
+function proof(root, x, y, head, rows, badge = 'VERIFIED ON-CHAIN') {
+  const p = at(h('div', 'proof',
+    `<div class="hrow"><div class="h">${head}</div><div class="vbadge">${badge}</div></div>`
+    + rows.map(([k, v, cls = 'v']) => `<div><span class="k">${k}</span><span class="${cls}">${v}</span></div>`).join(''), root), x, y)
+  return (t, a, b = 999) => {
+    const k = fadeIO(t, a, b, .22)
+    p.style.opacity = k
+    p.style.transform = `translateY(${16 * (1 - easeOut(prog(t, a, a + .3)))}px)`
+  }
+}
+
+// ======================= real on-chain data =======================
 const NOT = 'EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT'
 const DOGS = 'EQCvxJy4eG8hyHBFsZ7eePxrRsUQSFE_jpptRAYBmcG_DOGS'
 const STON = 'EQA2kCVNwVsil2EM2mB0SkXytxCqQjS4mttjDpnXmwG9T6bO'
 const USDT = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs'
 const GTA6 = 'EQAbZpQOPkXft2L04lFxW69_46e6C804yi6BqlM7qEGhHPm7'
 const GLASSES = '0QBPIQ406AlJeQsv9Sua0h4E-gIqC6oshVjSAJZLTDK7ZFpn'
+const TRACKED_WALLET = 'UQBleRlMBqEta6fs9Yo4UurKgfZLr7-8NhEfOFQbGi3pqsev'
 const ca = a => `<span class="ca">${a}</span>`
 window.__imgs = []
 
-// ======================= scenes =======================
-const PH_X = 120, PH_Y = 96, LX = 660, LY = 236
+const PH_X = 110, PH_Y = 112, LX = 640, LY = 218
 
-// 0:00 title
-scene(0, 6, root => {
-  const word = pixelText('CASCOPE', 22)
-  const w = at(h('div', 'abs', null, root), 0, 300); w.append(word); w.style.left = (1920 - word.width) / 2 + 'px'
-  const tag = h('div', 'big-line', 'spot it · rug-check it · buy it', root); tag.style.top = '500px'; tag.style.fontSize = '40px'; tag.style.color = '#d9ffe0'; tag.style.letterSpacing = '.06em'
-  const sub = h('div', 'big-line', 'token calls from Telegram → rug check on Even G2 → buy with a gesture', root); sub.style.top = '570px'; sub.style.fontSize = '24px'; sub.style.color = '#7fbf8d'
-  const kz = kaiju('rug', 9); const k = h('div', 'abs', null, root); k.append(kz); k.style.top = '700px'
-  // letters reveal one by one with a stomp each
-  const letters = 7
-  const mask = h('div', 'abs', null, root); mask.style.background = '#000'; mask.style.top = '296px'; mask.style.height = (7 * 22 + 10) + 'px'
+// ======================= 1. 0:00-0:03.5 CLEAN HUD TITLE (no kaiju spoiler, no glow bleed) =======================
+scene(0, 3.5, root => {
+  const letters = [...'CASCOPE']
+  const scale = 23, stepW = 6 * scale, totalW = letters.length * stepW - scale
+  const x0 = (1920 - totalW) / 2
+  const els = letters.map((ch, i) => {
+    const wrap = at(h('div', 'abs', null, root), x0 + i * stepW, 320)
+    wrap.append(pixelText(ch, scale))
+    wrap.style.opacity = 0
+    return wrap
+  })
+  const tag = h('div', 'big-line', 'spot it  ·  rug-check it  ·  buy it', root)
+  tag.style.top = '526px'; tag.style.fontSize = '42px'; tag.style.fontWeight = '700'; tag.style.letterSpacing = '.06em'
+  const spec = h('div', 'big-line', 'EVEN G2  ·  576×288 MONOCHROME HUD  ·  TELEGRAM + GRAM WALLET', root)
+  spec.style.top = '610px'; spec.style.fontSize = '21px'; spec.style.color = '#7fbf8d'; spec.style.letterSpacing = '.14em'
   return t => {
-    const step = Math.floor(clamp((t - .9) / .22, 0, letters))
-    const left = (1920 - word.width) / 2
-    mask.style.left = (left + step * 6 * 22 - 4) + 'px'; mask.style.width = (word.width - step * 6 * 22 + 30) + 'px'
-    tag.style.opacity = prog(t, 2.8, 3.3); sub.style.opacity = prog(t, 3.6, 4.1)
-    const walk = Math.floor(t * 4) // jerky arcade walk
-    k.style.left = (-200 + Math.min(walk, 22) * 34) + 'px'
-    k.style.transform = `translateY(${walk % 2 ? -8 : 0}px)`
+    els.forEach((e, i) => {
+      const a = .35 + i * .14
+      const k = prog(t, a, a + .16)
+      e.style.opacity = k
+      e.style.transform = `scale(${1.28 - .28 * easeOut(k)})`
+    })
+    tag.style.opacity = prog(t, 1.5, 2.0)
+    spec.style.opacity = prog(t, 2.0, 2.5)
   }
 })
-for (let i = 0; i < 7; i++) shakes.push([.9 + i * .22, .14, 5])
-shakes.push([2.45, .35, 10]); flashes.push([2.45, .12])
+for (let i = 0; i < 7; i++) shakes.push([.35 + i * .14, .11, 4])
+flashes.push([1.45, .14])
 
-// 0:06 the glasses
-scene(6, 5, root => {
-  const svg = h('div', 'abs', `
-  <svg width="1920" height="1080" viewBox="0 0 1920 1080" class="diag">
-    <g fill="none" stroke="#10b83a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" id="frame">
-      <path d="M 520 380 Q 520 330 570 330 L 850 330 Q 900 330 900 380 L 900 600 Q 900 690 810 690 L 610 690 Q 520 690 520 600 Z" pathLength="1"/>
-      <path d="M 1020 380 Q 1020 330 1070 330 L 1350 330 Q 1400 330 1400 380 L 1400 600 Q 1400 690 1310 690 L 1110 690 Q 1020 690 1020 600 Z" pathLength="1"/>
-      <path d="M 900 400 Q 960 360 1020 400" pathLength="1"/>
-      <path d="M 520 360 L 330 340 L 250 420" pathLength="1"/>
-      <path d="M 1400 360 L 1590 340 L 1670 420" pathLength="1"/>
-    </g>
-    <rect id="glow" x="1040" y="350" width="340" height="320" rx="40" fill="#00ff00" opacity="0"/>
-  </svg>`, root)
-  const paths = [...svg.querySelectorAll('path')]
-  paths.forEach(p => { p.style.strokeDasharray = 1; p.style.strokeDashoffset = 1 })
-  const glow = svg.querySelector('#glow')
-  const mini = h('img', 'abs', null, root); mini.src = 'assets/lens/01_not_card.png'; window.__imgs.push(mini)
-  mini.style.left = '1050px'; mini.style.top = '440px'; mini.style.width = '320px'; mini.style.opacity = 0; mini.style.imageRendering = 'pixelated'
-  const lab = h('div', 'big-line', 'EVEN G2 · 576×288 green display in the right lens', root); lab.style.top = '760px'; lab.style.fontSize = '24px'; lab.style.color = '#7fbf8d'
-  return t => {
-    paths.forEach((p, i) => { p.style.strokeDashoffset = 1 - easeInOut(prog(t, .1 + i * .15, 1.4 + i * .15)) })
-    glow.setAttribute('opacity', .10 * prog(t, 1.8, 2.4))
-    mini.style.opacity = prog(t, 2.2, 2.7)
-    lab.style.opacity = prog(t, 2.6, 3.1)
-  }
-})
-cap(6.3, 11, 'This is <b>CAScope</b>, on Even G2 smart glasses.')
-
-// 0:11 the problem
-scene(11, 7, root => {
-  const ph = phone(root, 745, 96, 'TON Degens', '14,208 members', 'TD')
+// ======================= 2. 0:03.5-0:09.3 THE PROBLEM =======================
+scene(3.5, 5.8, root => {
+  const ph = phone(root, 740, 108, 'TON Degens', '14,208 members · 312 online', 'TD')
   const calls = [
-    ['ape_szn', `🚀 new gem ${ca(DOGS)}`], ['0xMoon', `CA ${ca('EQB2H69pVR8jKv7YxzuxvVdshcoz_kL9_VCsBiIDKOa6YGC_')} LFG`],
-    ['deg3n', 'who checked liq on this??'], ['callbot', `🔥 ${ca(STON)}`], ['wenlambo', `next 100x 👇 ${ca(GTA6)}`],
-    ['ape_szn', 'dev wallet looks fat'], ['0xMoon', `${ca(USDT)} ape now`], ['rugwatch', 'is mint off?'],
-    ['callbot', `🚀 CA: ${ca(NOT)}`],
+    ['ape_szn', `${em('🚀')} new gem ${ca(DOGS)}`],
+    ['0xMoon', `CA ${ca('EQB2H69pVR8jKv7YxzuxvVdshcoz_kL9_VCsBiIDKOa6YGC_')} LFG`],
+    ['deg3n', 'who checked liq on this??'],
+    ['callbot', `${em('🔥')} ${ca(STON)}`],
+    ['wenlambo', `next 100x ${em('👇')} ${ca(GTA6)}`],
+    ['ape_szn', 'dev wallet looks fat'],
+    ['0xMoon', `${ca(USDT)} ape now`],
+    ['rugwatch', 'is mint off?'],
+    ['callbot', `${em('🚀')} CA: ${ca(NOT)}`],
   ]
-  calls.forEach(([w, b], i) => ph.msg(.2 + i * .62, 'in', b, { who: w }))
+  calls.forEach(([w, b], i) => ph.msg(.15 + i * .52, 'in', b, { who: w, time: `11:4${Math.min(2, Math.floor(i / 4))}` }))
   return t => ph.update(t)
 })
-cap(11.2, 18, 'Token calls hit Telegram all day. Checking one means <b>phone out, paste into a bot, squint</b>. Most calls die in that gap.')
+cap(3.6, 9.2, 'Token calls hit Telegram all day — <b>phone out, paste, squint, miss the move</b>.')
 
-// 0:18 a call lands in the watched group -> glasses
-scene(18, 15, root => {
-  const ph = phone(root, PH_X, PH_Y, 'AlphaChat', '2 members · @CAScopeBot is admin', 'A')
+// ======================= 3. 0:09.3-0:21.8 WATCHED GROUP -> G2 CARD AT t=0:11 =======================
+scene(9.3, 12.5, root => {
+  const ph = phone(root, PH_X, PH_Y, 'AlphaChat', '12 members · @CAScopeBot admin', 'A')
+  ph.msg(-1, 'in', 'anyone watching TON launches today?', { who: 'vova', time: '11:38', dim: true })
   ph.msg(-1, 'sys', 'Meta Mike added CAScope')
-  ph.msg(-1, 'out', '/watch')
-  ph.msg(-1, 'in', 'Watching this group. Token calls go straight to your glasses.', { who: 'CAScope', tag: 'bot' })
-  ph.type(.6, 2.2, `🚀 CA: ${NOT}`)
-  ph.msg(2.3, 'out', `🚀 CA: ${ca(NOT)}`)
-  const L = lens(root, LX, LY, 'RIGHT LENS · LIVE')
-  L.show(0, '00_home'); L.show(3.3, '01_not_card')
-  L.hl(4.6, 7.2, 528, 404, 54, 66, '▲ when the call reached you', true)
-  L.hl(7.2, 9.6, 588, 120, 360, 50, 'liquidity · holders', true)
-  L.hl(9.6, 12.0, 588, 176, 350, 46, 'top-10 share · mint state', true)
-  L.hl(12.0, 15, 588, 232, 340, 96, 'rug flags · where you saw it', true)
-  const fl = [3.3]
+  ph.msg(-1, 'out', '/watch', { time: '11:41' })
+  ph.msg(-1, 'in', 'Watching this group. Token calls go straight to your glasses.', { who: 'CAScope', tag: 'bot', time: '11:41' })
+  ph.type(.35, 1.4, `CA: ${NOT}`)
+  ph.msg(1.5, 'out', `${em('🚀')} CA: ${ca(NOT)}`, { time: '11:42' })
+  ph.recedeAt(2.5) // phone dims & recedes once card lands on glasses!
+
+  const L = lens(root, LX, LY, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'READ · ~1.1s')
+  L.show(0, '00_home'); L.show(2.3, '01_not_card', true)
+  L.hl(3.4, 5.6, 514, 412, 64, 58, '▲ first seen', 'left')
+  L.hl(5.6, 7.8, 584, 114, 370, 56, 'liquidity · holders', 'below')
+  L.hl(7.8, 10.0, 584, 174, 360, 52, 'top-10 wallets · mint state', 'below')
+  L.hl(10.0, 12.3, 584, 232, 360, 96, '0 rug flags · source group', 'below')
+  L.zoom(2.3, 12.4, 1.03, 62, 46)
   return t => { ph.update(t); L.update(t) }
 })
-flashes.push([21.3, .18])
-cap(18.2, 25, 'Add <b>@CAScopeBot</b> to your call group and send /watch. Phone stays in your pocket.')
-cap(25, 33, 'About a second after a call lands, it\'s on your glasses: <b>chart, liquidity, holders, who controls supply</b>, and any rug flags.')
+flashes.push([11.6, .18])
+cap(9.5, 15.0, '<b>/watch</b> in your group — phone stays in your pocket.')
+cap(15.0, 21.6, 'One second later on G2: <b>chart, liquidity, holders, supply &amp; rug flags</b>.')
 
-// 0:33 double-tap buys
-scene(33, 12, root => {
-  const L = lens(root, 384, 120, 'RIGHT LENS · LIVE')
-  L.show(0, '01_not_card'); L.show(1.6, '02_not_buying'); L.show(2.9, '03_not_bought')
-  L.hl(3.2, 12, 586, 410, 540, 110, 'signed testnet order', true)
-  const c = chip(root, 820, 40, 'DOUBLE-TAP'); c.span(.9, 2.2)
-  const pf = proof(root, 580, 772, 'TON TESTNET · ON-CHAIN', [
-    ['from', `glasses wallet ${GLASSES.slice(0, 6)}…${GLASSES.slice(-4)}`],
-    ['comment', `CAScope BUY $100 NOT ${NOT.slice(0, 10)}…`],
-    ['size', '$100 → 0.1 testnet GRAM ($1 = 0.001)'],
+// ======================= 4. 0:21.8-0:34.2 DOUBLE-TAP BUY + VERIFIED PROOF =======================
+scene(21.8, 12.4, root => {
+  const L = lens(root, 384, 102, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'WRITE · 1 GESTURE')
+  L.show(0, '01_not_card'); L.show(1.3, '02_not_buying'); L.show(2.9, '03_not_bought', true)
+  L.hl(3.3, 12.2, 582, 404, 548, 114, 'signed on-chain order', 'above')
+  L.zoom(3.1, 12.2, 1.035, 76, 78)
+  const c = chip(root, 1264, 34, 'DOUBLE-TAP'); c.span(.7, 2.2)
+  const pf = proof(root, 500, 744, 'TON TESTNET · SIGNED ORDER', [
+    ['tx event', '1dc0805d… · testnet.tonviewer.com', 'tx'],
+    ['comment', `CAScope BUY $100 NOT ${NOT.slice(0, 12)}…`],
+    ['size', '$100 → 0.10 testnet GRAM · STON.fi swap path built'],
   ])
-  return t => { L.update(t); c.update(t); pf(t, 5.2) }
+  return t => { L.update(t); c.update(t); pf(t, 4.4) }
 })
-cap(33.2, 38.2, 'Clean token? <b>Double-tap.</b> No phone, no confirm screen.')
-cap(38.2, 45, 'On testnet the glasses sign the order on-chain. STON.fi\'s testnet router is down, so the order is recorded; <b>the swap path is built</b>.')
+cap(22.0, 27.2, 'Clean token? <b>Double-tap.</b> No phone, no confirm screen.')
+cap(27.2, 34.0, 'Signed on TON testnet — <b>STON.fi swap path built</b> (testnet router down).')
 
-// 0:45 fund once over TON Connect
-scene(45, 15, root => {
-  const ph = phone(root, PH_X, PH_Y, 'CAScope', 'bot', 'C')
-  ph.type(.3, 1.0, '/wallet')
-  ph.msg(1.1, 'out', '/wallet')
-  ph.msg(1.7, 'in', `<pre>Glasses buy wallet (TON testnet)\n${GLASSES}\nBalance: 0.00 GRAM\n\nThe glasses can only spend what's in here. Top up once from Gram Wallet; /withdraw sends the rest back.</pre>`, { who: 'CAScope', tag: 'bot', btn: 'Top up from Gram Wallet' })
-  const tap1 = tapAt(root, PH_X + 190, PH_Y + 735, 3.0)
-  // the top-up mini app (our page)
+// ======================= 5. 0:34.2-0:46.4 GRAM WALLET MINI APP TOP-UP =======================
+scene(34.2, 12.2, root => {
+  const ph = phone(root, PH_X, PH_Y, 'CAScope', 'bot · TON Connect', 'C', 'MINI APP')
+  ph.msg(-1, 'in', 'Paired ✓ Send /wallet to fund your glasses.', { who: 'CAScope', tag: 'bot', time: '11:39', dim: true })
+  ph.type(.25, .9, '/wallet')
+  ph.msg(1.0, 'out', '/wallet', { time: '11:40' })
+  ph.msg(1.5, 'in', `<pre>Glasses buy wallet (TON testnet)\n${ca(GLASSES)}\nBalance: 0.00 GRAM\n\nTop up once from Gram Wallet; /withdraw sends the rest back.</pre>`,
+    { who: 'CAScope', tag: 'bot', btn: 'Top up from Gram Wallet', time: '11:40' })
+  const tap1 = tapAt(root, PH_X + 215, PH_Y + 655, 2.7)
   const app = h('div', 'app', `
+    <div class="mab">TELEGRAM MINI APP · TON CONNECT</div>
     <h1>Fund your glasses</h1>
-    <div class="lead">One transfer from Gram Wallet. The glasses can only spend what you send here, and /withdraw in the bot sends back whatever is left.</div>
+    <div class="lead">One transfer from Gram Wallet. Bounded by what you load, plus a $500/day cap.</div>
     <div class="panel"><div class="label">Buy wallet balance</div><div class="big" id="bal">0.00 GRAM</div><div class="addr">${GLASSES}</div></div>
-    <div class="panel"><div class="label">Amount (testnet GRAM)</div><div class="sizes"><div>0.5 GRAM</div><div class="on">1 GRAM</div><div>1.5 GRAM</div></div><div class="custom">or type an amount</div></div>
+    <div class="panel"><div class="label">Amount (testnet GRAM)</div><div class="sizes"><div>0.5 GRAM</div><div class="on">1 GRAM</div><div>1.5 GRAM</div></div><div class="custom">or custom (0.05–10 GRAM)</div></div>
     <div class="connect" id="cn">Connect Wallet</div>
     <div class="send off" id="sd">Connect a wallet first</div>
     <div class="note2" id="nt"></div>`, ph.el)
   const sheet = h('div', 'sheet', `
-    <div class="k">Tonkeeper · TESTNET · from this app</div><div class="v" style="margin-top:6px">Confirm transfer</div>
-    <div class="k">Send</div><div class="v">1 GRAM</div>
-    <div class="k">To</div><div class="v" style="font-size:16px">${GLASSES}</div>
+    <div class="k">TON Connect · Tonkeeper (Testnet)</div><div class="v" style="margin-top:4px">Confirm transfer</div>
+    <div class="k">Send</div><div class="v" style="color:#00ff00">1.00 GRAM</div>
+    <div class="k">To glasses wallet</div><div class="v" style="font-size:15px">${GLASSES}</div>
     <div class="ok">Confirm</div>`, ph.el)
-  const tap2 = tapAt(root, PH_X + 215, PH_Y + 548, 5.2)
-  const tap3 = tapAt(root, PH_X + 215, PH_Y + 600, 7.3)
-  const tap4 = tapAt(root, PH_X + 215, PH_Y + 800, 9.0)
+  const tap2 = tapAt(root, PH_X + 220, PH_Y + 528, 4.6)
+  const tap3 = tapAt(root, PH_X + 220, PH_Y + 585, 6.2)
+  const tap4 = tapAt(root, PH_X + 220, PH_Y + 712, 7.6)
   const $ = id => app.querySelector('#' + id)
-  const L = lens(root, LX, LY, 'RIGHT LENS · LIVE')
-  L.show(0, '00_home')
-  L.hl(11.6, 15, 20, 196, 570, 50, 'funded: 1.00 GRAM', true)
+
+  const L = lens(root, LX, LY, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'TON CONNECT')
+  L.show(0, '00_home', false)
+  L.standbyUntil(9.0) // stays asleep until Mini App actually confirms funded ✓!
+  L.hl(9.4, 12.1, 18, 192, 574, 54, 'funded: 1.00 GRAM ✓', 'below')
   return t => {
     ph.update(t); tap1(t); tap2(t); tap3(t); tap4(t); L.update(t)
-    app.style.display = t >= 3.4 ? 'block' : 'none'
-    const connected = t >= 5.6
+    app.style.display = t >= 3.1 ? 'block' : 'none'
+    const connected = t >= 4.9
     $('cn').textContent = connected ? '● UQBnqw…2jgI' : 'Connect Wallet'
     $('sd').className = connected ? 'send' : 'send off'
     $('sd').textContent = connected ? 'Send 1 GRAM to glasses' : 'Connect a wallet first'
-    sheet.style.display = t >= 7.6 && t < 9.3 ? 'block' : 'none'
-    sheet.style.transform = `translateY(${120 * (1 - easeOut(prog(t, 7.6, 7.95)))}px)`
-    $('nt').textContent = t >= 11.2 ? 'funded ✓ your glasses have it' : t >= 9.3 ? 'sent, watching the chain…' : ''
-    $('bal').textContent = t >= 11.2 ? '1.00 GRAM' : '0.00 GRAM'
+    sheet.style.display = t >= 6.5 && t < 7.9 ? 'block' : 'none'
+    sheet.style.transform = `translateY(${110 * (1 - easeOut(prog(t, 6.5, 6.82)))}px)`
+    $('nt').textContent = t >= 9.0 ? 'funded ✓ your glasses have it' : t >= 7.9 ? 'sent, watching the chain…' : ''
+    $('bal').textContent = t >= 9.0 ? '1.00 GRAM' : '0.00 GRAM'
   }
 })
-cap(45.2, 52.5, 'How did the glasses sign with no phone step? You <b>fund a small glasses wallet once</b>, from Gram Wallet over TON Connect.')
-cap(52.5, 60, 'On testnet that\'s Tonkeeper; on mainnet, Gram Wallet. It can never spend more than you put in, <b>plus a $500/day cap</b>.')
+flashes.push([43.2, .16])
+cap(34.4, 40.2, '<b>Telegram Mini App</b>: fund a small wallet once over TON Connect.')
+cap(40.2, 46.2, 'Tonkeeper on testnet, <b>Gram Wallet on mainnet</b> — capped at $500/day.')
 
-// 1:00 bursts queue
-scene(60, 10, root => {
-  const ph = phone(root, PH_X, PH_Y, 'AlphaChat', '2 members · @CAScopeBot is admin', 'A')
-  ph.msg(-1, 'out', `🚀 CA: ${ca(NOT)}`)
-  ph.msg(.4, 'out', ca(DOGS)); ph.msg(1.1, 'out', ca(STON)); ph.msg(1.8, 'out', ca(USDT))
-  const L = lens(root, LX, LY, 'RIGHT LENS · LIVE')
-  L.show(0, '04_not_after'); L.show(2.6, '06_burst_plus'); L.show(5.4, '07_burst_at250'); L.show(6.6, '08_burst_next')
-  L.hl(3.2, 5.4, 936, 470, 76, 46, '+3 waiting', true)
-  const c = chip(root, LX + 880, LY - 110, 'SWIPE ›'); c.span(4.9, 6.9)
-  return t => { ph.update(t); L.update(t); c.update(t) }
-})
-cap(60.2, 70, 'Calls come in bursts. They <b>queue, one card at a time</b>; swipe past $250 for the next. Your view never floods.')
+// ======================= 6. 0:46.4-0:57.0 SOLO WALLET TRACKER (/track) =======================
+scene(46.4, 10.6, root => {
+  const ph = phone(root, PH_X, PH_Y, 'CAScope', 'bot · mainnet watcher', 'C')
+  ph.msg(-1, 'in', 'Balance: 1.00 GRAM · ready.', { who: 'CAScope', tag: 'bot', time: '11:41', dim: true })
+  ph.type(.2, 1.0, `/track ${TRACKED_WALLET.slice(0, 14)}… whale3`)
+  ph.msg(1.1, 'out', `/track ${ca(TRACKED_WALLET)} whale3`, { time: '11:43' })
+  ph.msg(1.7, 'in', `<pre>Tracking whale3 (UQBleR…qsev) ✓\nDEX buys &amp; sells (≥5 TON) go straight to your glasses. Transfers skipped.</pre>`,
+    { who: 'CAScope', tag: 'bot', time: '11:43' })
+  ph.recedeAt(3.6)
 
-// 1:10 the flag gate
-scene(70, 16, root => {
-  const ph = phone(root, PH_X, PH_Y, 'AlphaChat', '2 members · @CAScopeBot is admin', 'A')
-  ph.msg(-1, 'out', ca(USDT))
-  ph.type(.3, 1.6, `new launch 👀 ${GTA6}`)
-  ph.msg(1.7, 'out', `new launch 👀 ${ca(GTA6)}`)
-  const L = lens(root, LX, LY, 'RIGHT LENS · LIVE')
-  L.show(0, '09_burst_next2'); L.show(2.6, '10_flag_card'); L.show(7.0, '11_flag_gate'); L.show(11.4, '12_flag_hold_bought')
-  L.hl(3.2, 5.0, 588, 8, 450, 160, '9 days old · $893 liquidity', true)
-  L.hl(5.0, 6.9, 588, 232, 470, 46, '2 rug flags', true)
-  L.hl(7.4, 10.6, 586, 410, 380, 56, 'double-tap blocked', true)
-  const c1 = chip(root, LX + 800, LY - 110, 'DOUBLE-TAP ✕', 'x'); c1.span(6.2, 7.8)
-  const c2 = chip(root, LX + 840, LY - 110, 'HOLD 0.7 s'); c2.hold(9.6, 11.6)
-  return t => { ph.update(t); L.update(t); c1.update(t); c2.update(t) }
-})
-cap(70.2, 77, 'A fresh launch: <b>9 days old, $893 of liquidity, 59% held by ten wallets</b>. Two rug flags.')
-cap(77, 86, 'Double-tap is blocked. Buying past flags takes a <b>deliberate hold</b>. Never by accident.')
-
-// 1:26 full chart
-scene(86, 6, root => {
-  const L = lens(root, 384, 200, 'RIGHT LENS · LIVE')
-  L.show(0, '04_not_after'); L.show(1.0, '05_full')
-  const c = chip(root, 900, 120, 'TAP'); c.span(.5, 1.8)
-  return t => { L.update(t); c.update(t) }
-})
-cap(86.2, 92, 'Tap for the <b>full 48-candle chart</b>, with its scale on top. Tap again to go back.')
-
-// 1:32 forward from a channel
-scene(92, 7, root => {
-  const ph = phone(root, PH_X, PH_Y, 'CAScope', 'bot', 'C')
-  ph.msg(-1, 'in', '<pre>Glasses buy wallet (TON testnet)\nBalance: 1.00 GRAM</pre>', { who: 'CAScope', tag: 'bot' })
-  ph.msg(.5, 'out', `🔥 next 100x ${ca(STON)}`, { fwd: 'Forwarded from <b>TON Whale Calls</b>' })
-  ph.msg(1.6, 'in', '→ glasses: STON · 1 flags', { who: 'CAScope', tag: 'bot' })
-  const L = lens(root, LX, LY, 'RIGHT LENS · LIVE')
-  L.show(0, '17_ape_aped_settled'); L.show(1.9, '18_forward_card')
-  L.hl(3.0, 7, 588, 286, 390, 46, 'seen in the channel', true)
+  const L = lens(root, LX, LY, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'SOLO · /TRACK')
+  L.show(0, '00_home'); L.show(3.4, '20_tracked_wallet', true)
+  L.hl(4.5, 10.4, 572, 232, 492, 100, 'live mainnet sell · auto-flagged', 'below')
+  L.zoom(3.4, 10.4, 1.04, 72, 48)
   return t => { ph.update(t); L.update(t) }
 })
-note(18, 99, 'Telegram scenes re-created from the bot\'s real replies · glasses frames and transactions are real')
-note(141, 148.5, 'Telegram scenes re-created from the bot\'s real replies · glasses frames and transactions are real')
-cap(92.2, 99, 'Channels you don\'t run? <b>Forward the call</b> to the bot. One tap.')
+flashes.push([49.8, .18])
+cap(46.6, 51.8, 'No alpha group? <b>/track up to 3 TON mainnet wallets</b> solo.')
+cap(51.8, 56.8, 'DEX buys &amp; sells only — <b>transfers skipped, sells auto-flagged</b>.')
 
-// 1:39 ape mode reveal
-scene(99, 15, root => {
-  const sec = h('div', 'abs', null, root); const st = pixelText('SECRET: SWIPE UP ×3', 9); sec.append(st)
-  sec.style.left = (1920 - st.width) / 2 + 'px'; sec.style.top = '470px'
-  const ape = h('div', 'abs', null, root); const at2 = pixelText('APE MODE', 10); ape.append(at2)
-  ape.style.left = (1920 - at2.width) / 2 + 'px'; ape.style.top = '60px'
-  const L = lens(root, 384, 220, null)
-  L.show(2.4, '13r_ape_rug'); L.show(4.4, '14r_ape_rug_settled'); L.show(8.6, '15_ape_not_clean'); L.show(10.7, '16_ape_aped'); L.show(12.8, '17_ape_aped_settled')
-  const c = chip(root, 860, 840, 'DOUBLE-TAP'); c.span(10.0, 11.4)
+// ======================= 7. 0:57.0-1:04.0 BURST QUEUE =======================
+scene(57.0, 7.0, root => {
+  const ph = phone(root, PH_X, PH_Y, 'AlphaChat', '12 members · @CAScopeBot admin', 'A')
+  ph.msg(-1, 'out', `${em('🚀')} CA: ${ca(NOT)}`, { time: '11:42', dim: true })
+  ph.msg(.35, 'in', ca(DOGS), { who: 'vova', time: '11:44' })
+  ph.msg(.85, 'in', ca(STON), { who: '0xMoon', time: '11:44' })
+  ph.msg(1.35, 'in', ca(USDT), { who: 'callbot', time: '11:44' })
+  ph.recedeAt(2.2)
+
+  const L = lens(root, LX, LY, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'QUEUE · +3')
+  L.show(0, '04_not_after'); L.show(2.1, '06_burst_plus', true); L.show(4.1, '07_burst_at250'); L.show(5.2, '08_burst_next', true)
+  L.hl(2.4, 4.0, 926, 464, 92, 54, '+3 waiting', 'above')
+  const c1 = chip(root, LX + 680, LY - 102, 'SWIPE › $250'); c1.span(3.8, 5.0)
+  const c2 = chip(root, LX + 680, LY - 102, 'SWIPE › NEXT'); c2.span(5.0, 6.4)
+  return t => { ph.update(t); L.update(t); c1.update(t); c2.update(t) }
+})
+cap(57.3, 63.8, 'Bursts <b>queue one card at a time</b> — swipe past $250 for the next.')
+
+// ======================= 8. 1:04.0-1:16.0 RUG FLAG GATE ($GTA6) =======================
+scene(64.0, 12.0, root => {
+  const ph = phone(root, PH_X, PH_Y, 'AlphaChat', '12 members · @CAScopeBot admin', 'A')
+  ph.msg(-1, 'in', ca(USDT), { who: 'callbot', time: '11:44', dim: true })
+  ph.type(.2, 1.0, `new launch ${GTA6.slice(0, 14)}…`)
+  ph.msg(1.1, 'in', `new launch ${em('👀')} ${ca(GTA6)}`, { who: 'ape_szn', time: '11:45' })
+  ph.recedeAt(2.2)
+
+  const L = lens(root, LX, LY, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'FLAG GATE')
+  L.show(0, '09_burst_next2'); L.show(2.0, '10_flag_card', true); L.show(5.9, '11_flag_gate'); L.show(9.4, '12_flag_hold_bought', true)
+  L.hl(2.4, 4.1, 584, 8, 464, 164, '9d old · $893 liquidity', 'below')
+  L.hl(4.1, 5.7, 584, 232, 480, 48, '2 rug flags', 'below')
+  L.hl(6.1, 8.1, 582, 404, 396, 58, 'double-tap blocked', 'above')
+  const c1 = chip(root, LX + 660, LY - 102, 'DOUBLE-TAP ✕', 'x'); c1.span(5.4, 6.9)
+  const c2 = chip(root, LX + 700, LY - 102, 'HOLD 0.7 s'); c2.hold(8.1, 9.6)
+  return t => { ph.update(t); L.update(t); c1.update(t); c2.update(t) }
+})
+shakes.push([69.95, .28, 7])
+cap(64.3, 69.8, 'Fresh launch: <b>$893 liquidity, 59% top-10, 2 rug flags</b>.')
+cap(69.8, 75.8, 'Double-tap blocked — buying past flags takes a <b>deliberate hold</b>.')
+
+// ======================= 9. 1:16.0-1:24.5 FULL CHART + CHANNEL FORWARD (NO APE SPOILER!) =======================
+scene(76.0, 8.5, root => {
+  // Part A (0..3.6): full 48-candle chart centered
+  const L1 = lens(root, 384, 194, 'EVEN G2 · 576×288 MONOCHROME · LIVE', '48-CANDLE CHART')
+  L1.show(0, '04_not_after'); L1.show(.6, '05_full', true)
+  L1.hl(1.2, 3.3, 10, 8, 690, 56, 'symbol · timeframe · high / low', 'below')
+  const c1 = chip(root, 1340, 124, 'TAP'); c1.span(.25, 1.3)
+
+  // Part B (3.6..8.5): channel forward from TON Whale Calls -> starts on CLEAN 04_not_after!
+  const bWrap = h('div', 'abs', null, root); bWrap.style.inset = '0'
+  const ph = phone(bWrap, PH_X, PH_Y, 'CAScope', 'bot · DM', 'C')
+  ph.msg(-1, 'in', 'Balance: 1.00 GRAM · ready.', { who: 'CAScope', tag: 'bot', time: '11:41', dim: true })
+  ph.msg(4.1, 'out', `${em('🔥')} next 100x ${ca(STON)}`, { fwd: 'Forwarded from <b>TON Whale Calls</b>', time: '11:46' })
+  ph.msg(4.9, 'in', '→ glasses: STON · 1 flags', { who: 'CAScope', tag: 'bot', time: '11:46' })
+  ph.recedeAt(5.5)
+  const L2 = lens(bWrap, LX, LY, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'CHANNEL FORWARD')
+  L2.show(3.6, '04_not_after'); L2.show(5.2, '18_forward_card', true)
+  L2.hl(5.7, 8.3, 584, 286, 404, 48, 'seen in TON Whale Calls', 'below')
+
   return t => {
-    const blink = t < 2.4 && Math.floor(t * 4) % 4 !== 3
-    sec.style.opacity = blink ? 1 : 0
-    ape.style.opacity = t >= 2.4 ? 1 : 0
-    L.el.style.opacity = t >= 2.4 ? 1 : 0
+    const isA = t < 3.6
+    L1.el.style.display = isA ? 'block' : 'none'
+    bWrap.style.display = isA ? 'none' : 'block'
+    if (isA) { L1.update(t); c1.update(t) }
+    else { ph.update(t); L2.update(t) }
+  }
+})
+flashes.push([81.2, .16])
+cap(76.3, 79.6, '<b>Tap</b> for the full 48-candle chart with its scale header.')
+cap(79.6, 84.3, 'Channels you don\'t run? <b>Forward the call</b> in one tap.')
+
+// ======================= 10. 1:24.5-1:44.2 EXPANDED APE MODE SHOWCASE (19.7s!) =======================
+scene(84.5, 19.7, root => {
+  // 0..1.6: SECRET: SWIPE UP x3 with 3 animated chevrons
+  const sec = h('div', 'abs', null, root)
+  const st = pixelText('SECRET: SWIPE UP ×3', 10)
+  sec.append(st); sec.style.left = (1920 - st.width) / 2 + 'px'; sec.style.top = '455px'
+  const chevs = [0, 1, 2].map(i => {
+    const e = h('div', 'abs', '▲', root)
+    e.style.left = (936 + (i - 1) * 70) + 'px'; e.style.top = '575px'; e.style.fontSize = '44px'; e.style.color = '#00ff00'; e.style.fontWeight = '800'
+    return e
+  })
+
+  // 1.6..19.7: APE MODE header + external DESTRUCTION meter + full-width lens
+  const hdr = h('div', 'abs', null, root)
+  const at2 = pixelText('APE MODE', 10)
+  hdr.append(at2); hdr.style.left = '384px'; hdr.style.top = '58px'
+
+  const dm = at(h('div', 'dmeter', '<span>DESTRUCTION</span><div class="bars">' + '<div class="b"></div>'.repeat(10) + '</div><span id="dmv">100%</span>', root), 960, 76)
+  const dmBars = [...dm.querySelectorAll('.b')]
+  const dmVal = dm.querySelector('#dmv')
+
+  const L = lens(root, 384, 196, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'APE MODE · OPT-IN')
+  // 1.6..9.0 (7.4s): RUG?! SMASH on $USERNAME
+  L.show(1.6, '13r_ape_rug', true)
+  L.show(5.2, '14r_ape_rug_settled')
+  L.zoom(1.6, 5.2, 1.045, 34, 52) // crisp punch-in without clipping top/bottom text
+  // 9.0..12.6 (3.6s): CLEAN $NOT spatial awareness
+  L.show(9.0, '15_ape_not_clean', true)
+  L.hl(9.6, 12.4, 435, 456, 152, 118, '0 candles covered', 'left')
+  // 12.6..16.2 (3.6s): DOUBLE-TAP -> APED $100 shades!
+  L.show(13.2, '16_ape_aped', true)
+  L.show(15.0, '17_ape_aped_settled')
+  L.zoom(13.2, 16.0, 1.04, 46, 70)
+  // 16.2..19.7 (3.5s): APED $25 past flags on $GTA6!
+  L.show(16.2, '13_ape_flag', true)
+  L.show(17.9, '14_ape_flag_settled')
+  L.zoom(16.2, 19.6, 1.035, 44, 56)
+
+  const c = chip(root, 1244, 124, 'DOUBLE-TAP'); c.span(12.2, 13.6)
+
+  return t => {
+    const pre = t < 1.6
+    sec.style.opacity = pre && (Math.floor(t * 6) % 5 !== 4) ? 1 : 0
+    chevs.forEach((e, i) => {
+      const a = .2 + i * .38
+      const k = prog(t, a, a + .32)
+      e.style.opacity = pre && t >= a ? 1 : 0
+      e.style.transform = `translateY(${-26 * easeOut(k)}px)`
+    })
+    hdr.style.opacity = pre ? 0 : 1
+    dm.style.opacity = pre ? 0 : 1
+    L.el.style.opacity = pre ? 0 : 1
+
+    // Dynamic DESTRUCTION meter synced to card mood
+    let level = 0
+    if (t >= 1.6 && t < 9.0) level = Math.min(10, Math.ceil(10 * easeOut(prog(t, 1.6, 2.25))))
+    else if (t >= 9.0 && t < 16.2) level = 1
+    else if (t >= 16.2) level = 7
+    dmBars.forEach((b, i) => b.className = 'b' + (i < level ? ' on' : ''))
+    dmVal.textContent = t < 9.0 ? 'RUG?! 100%' : t < 13.2 ? 'CLEAN 10%' : t < 16.2 ? 'APED $100' : 'APED $25'
     L.update(t); c.update(t)
   }
 })
-shakes.push([101.4, .9, 22], [103.4, .5, 12]); flashes.push([101.4, .55], [109.7, .2])
-cap(101.5, 106.5, 'And for the degens: <b>ape mode</b>. On a rug, the kaiju climbs the biggest candle and <b>smashes it</b>.')
-cap(106.5, 114, 'It reads the chart, finds a place to stand without covering a candle, and <b>tells you what it thinks</b>. Off by default.')
+shakes.push([86.1, .95, 24], [87.8, .4, 10], [97.7, .28, 8], [100.7, .25, 6])
+flashes.push([86.1, .55], [93.5, .18], [97.7, .25], [100.7, .16])
+cap(86.2, 93.4, '<b>Ape mode</b> (swipe up ×3): on a rug, the kaiju climbs &amp; <b>smashes the biggest candle</b>.')
+cap(93.8, 98.4, 'Spatially aware: <b>reads lit pixels</b> to stand without covering a candle.')
+cap(98.4, 104.0, 'Double-tap → <b>shades on (APED $100)</b>. Rides clean &amp; flagged cards alike.')
 
-// 1:54 under the hood
-scene(114, 12, root => {
+// ======================= 11. 1:44.2-1:56.2 UNDER THE HOOD (with Wallet Watcher + W5 mainnet) =======================
+scene(104.2, 12.0, root => {
   const box = (x, y, w, hh, title, lines, id) => `<g id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="14" fill="#030d06" stroke="#10b83a" stroke-width="2.5"/>
-    <text x="${x + 22}" y="${y + 40}" fill="#00ff00" font-size="25" font-weight="700">${title}</text>
-    ${lines.map((l, i) => `<text x="${x + 22}" y="${y + 76 + i * 30}" fill="#d9ffe0" font-size="19">${l}</text>`).join('')}</g>`
-  const arrow = (d, id) => `<path id="${id}" d="${d}" fill="none" stroke="#00ff00" stroke-width="3" pathLength="1" marker-end="url(#ah)"/>`
+    <text x="${x + 20}" y="${y + 38}" fill="#00ff00" font-size="23" font-weight="700">${title}</text>
+    ${lines.map((l, i) => `<text x="${x + 20}" y="${y + 72 + i * 28}" fill="#dcffe3" font-size="18">${l}</text>`).join('')}</g>`
+  const arrow = (d, id, lx, ly, label) => `<g id="${id}"><path d="${d}" fill="none" stroke="#00ff00" stroke-width="2.8" pathLength="1" marker-end="url(#ah)"/>
+    ${label ? `<text x="${lx}" y="${ly}" fill="#7fbf8d" font-size="15" text-anchor="middle">${label}</text>` : ''}</g>`
   const svg = h('div', 'abs', `<svg class="diag" width="1920" height="1080" viewBox="0 0 1920 1080">
     <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00ff00"/></marker></defs>
-    ${box(80, 210, 360, 170, 'Telegram', ['groups (/watch) · DMs', 'forwards from channels', 'bot only, no AI on messages'], 'b1')}
-    ${box(560, 170, 520, 250, 'Cloudflare Worker', ['CA detection: regex + TON checksum', 'facts: TonAPI + CoinGecko on-chain', 'rug flags: 8 fixed rules', 'Durable Object per pair of glasses'], 'b2')}
-    ${box(1200, 210, 300, 170, 'Even app', ['WebView on the phone', 'WebSocket in, BLE out'], 'b3')}
-    ${box(1580, 210, 260, 170, 'Even G2', ['card + gestures', 'swipe · tap · hold'], 'b4')}
-    ${box(560, 560, 520, 200, 'W5 buy wallet', ['one per pair of glasses', 'key stays in the Worker', 'signed orders on TON testnet'], 'b5')}
-    ${box(80, 580, 360, 160, 'Gram Wallet', ['funds it once', 'over TON Connect'], 'b6')}
-    ${box(1200, 580, 300, 160, 'TON testnet', ['orders · top-ups', 'withdraws'], 'b7')}
-    ${arrow('M 440 295 L 552 295', 'a1')}${arrow('M 1080 295 L 1192 295', 'a2')}${arrow('M 1500 295 L 1572 295', 'a3')}
-    ${arrow('M 1700 380 Q 1700 480 1080 480 L 820 480 L 820 552', 'a4')}${arrow('M 440 660 L 552 660', 'a5')}${arrow('M 1080 660 L 1192 660', 'a6')}
+    ${box(70, 195, 360, 175, 'Telegram', ['Bot: /watch · /track · DM', 'Channel forwards (1 tap)', 'Mini App: /wallet top-up'], 'b1')}
+    ${box(540, 165, 540, 245, 'Cloudflare Worker', ['CA regex + TON checksum (zero AI)', 'TonAPI + CoinGecko live facts', '8 fixed rug rules + 60s wallet watcher', '1 Durable Object per pair of glasses'], 'b2')}
+    ${box(1200, 195, 290, 175, 'Even Hub App', ['WebView on phone', 'WebSocket in → BLE out'], 'b3')}
+    ${box(1570, 195, 280, 175, 'Even G2', ['576×288 green HUD', 'swipe · tap · hold'], 'b4')}
+    ${box(70, 565, 360, 170, 'Gram Wallet', ['Funds once via Mini App', 'over TON Connect'], 'b6')}
+    ${box(540, 545, 540, 210, 'W5 Buy Wallet', ['1 isolated wallet per glasses', 'Testnet hot wallet · Mainnet: W5 allowance', 'STON.fi swap built · testnet orders live'], 'b5')}
+    ${box(1200, 565, 390, 170, 'TON Blockchain', ['Mainnet: read-only swaps/facts', 'Testnet: orders &amp; /withdraw'], 'b7')}
+    ${arrow('M 430 282 L 532 282', 'a1', 481, 266, 'webhook')}
+    ${arrow('M 1080 282 L 1192 282', 'a2', 1136, 266, 'WebSocket')}
+    ${arrow('M 1490 282 L 1562 282', 'a3', 1526, 266, 'BLE')}
+    ${arrow('M 1710 370 Q 1710 474 1080 474 L 810 474 L 810 537', 'a4', 1320, 460, 'double-tap / hold')}
+    ${arrow('M 430 650 L 532 650', 'a5', 481, 634, 'TON Connect')}
+    ${arrow('M 1080 650 L 1192 650', 'a6', 1136, 634, 'signed tx')}
   </svg>`, root)
-  const order = ['b1', 'a1', 'b2', 'a2', 'b3', 'a3', 'b4', 'a4', 'b5', 'b6', 'a5', 'a6', 'b7']
+  const order = ['b1', 'a1', 'b2', 'a2', 'b3', 'a3', 'b4', 'a4', 'b6', 'a5', 'b5', 'a6', 'b7']
   const els = order.map(id => svg.querySelector('#' + id))
-  els.forEach(e => { if (e.tagName === 'path') { e.style.strokeDasharray = 1; e.style.strokeDashoffset = 1 } })
-  const title = h('div', 'abs', null, root); const tt = pixelText('UNDER THE HOOD', 6); title.append(tt); title.style.left = '80px'; title.style.top = '90px'
+  els.forEach(e => { const p = e.querySelector('path'); if (p) { p.style.strokeDasharray = 1; p.style.strokeDashoffset = 1 } })
+  const title = h('div', 'abs', null, root); title.append(pixelText('UNDER THE HOOD', 6)); title.style.left = '70px'; title.style.top = '82px'
   return t => order.forEach((id, i) => {
-    const a = .3 + i * .55, e = els[i]
-    if (e.tagName === 'path') { e.style.strokeDashoffset = 1 - easeOut(prog(t, a, a + .5)); e.style.opacity = t >= a ? 1 : 0 } // hides the arrowhead until its line starts
-    else { e.style.opacity = prog(t, a, a + .3) }
+    const a = .2 + i * .36, e = els[i], p = e.querySelector('path')
+    if (p) { p.style.strokeDashoffset = 1 - easeOut(prog(t, a, a + .42)); e.style.opacity = t >= a ? 1 : 0 }
+    else e.style.opacity = prog(t, a, a + .25)
   })
 })
-cap(114.2, 126, 'A Telegram bot, a Cloudflare Worker with <b>one Durable Object per pair of glasses</b>, live TonAPI and CoinGecko data, and a W5 wallet per device.')
+cap(104.5, 116.0, '<b>Telegram Bot + Mini App</b> → Cloudflare Worker (DO per glasses) → <b>TonAPI, CoinGecko &amp; W5</b>.')
 
-// 2:06 business
-scene(126, 7, root => {
-  const t1 = h('div', 'abs', null, root); const p1 = pixelText('BUSINESS', 8); t1.append(p1); t1.style.left = (1920 - p1.width) / 2 + 'px'; t1.style.top = '300px'
-  const l = h('div', 'big-line', 'a small fee per order,<br>shared with the call-group admins who add the bot', root)
-  l.style.top = '440px'; l.style.fontSize = '46px'; l.style.lineHeight = '1.35'; l.style.fontWeight = '700'
-  const s = h('div', 'big-line', 'call groups bring the users · the bot brings the orders', root); s.style.top = '620px'; s.style.fontSize = '26px'; s.style.color = '#7fbf8d'
-  return t => { l.style.opacity = prog(t, .4, 1); l.style.transform = `translateY(${16 * (1 - easeOut(prog(t, .4, 1)))}px)`; s.style.opacity = prog(t, 1.6, 2.1) }
-})
+// ======================= 12. 1:56.2-2:03.0 SAFETY HUD =======================
+scene(116.2, 6.8, root => {
+  const c = at(h('div', 'hudcard', `<div class="eyebrow">SAFETY &amp; COMPLIANCE · TESTNET ONLY</div>`, root), 420, 210)
+  c.style.width = '1080px'
+  c.append(pixelText('SAFETY', 7))
+  h('ul', null, `
+    <li><span class="ar">▸</span><span><b>Testnet only</b>, no real money · zero financial advice</span></li>
+    <li><span class="ar">▸</span><span><b>Bounded spend:</b> top-up limit, preset sizes, $500/day cap</span></li>
+    <li><span class="ar">▸</span><span><b>Hold past rug flags</b> (including tracked-wallet sells) · /withdraw anytime</span></li>
+    <li><span class="ar">▸</span><span><b>Zero AI on messages</b> · deterministic checksum &amp; fixed rules only</span></li>
+  `, c)
 
-// 2:13 safety
-scene(133, 8, root => {
-  const t1 = h('div', 'abs', null, root); const p1 = pixelText('SAFETY', 8); t1.append(p1); t1.style.left = '440px'; t1.style.top = '230px'
-  const items = ['testnet only, no real money', 'bounded spend: top-up, preset sizes, $500/day cap', 'hold to buy past rug flags', '/withdraw sends everything back to the funder', 'no AI reading your messages: fixed rules only']
-  const els = items.map((s, i) => { const e = h('div', 'abs', `<span style="color:#00ff00">▸</span> ${s}`, root); e.style.left = '440px'; e.style.top = (360 + i * 72) + 'px'; e.style.fontSize = '36px'; return e })
-  return t => els.forEach((e, i) => { const k = prog(t, .4 + i * .5, .75 + i * .5); e.style.opacity = k; e.style.transform = `translateX(${-24 * (1 - easeOut(k))}px)` })
-})
+  const kz = at(h('div', 'abs', null, c), 910, 26); kz.append(kaiju('clean', 5))
 
-// 2:21 withdraw
-scene(141, 7.5, root => {
-  const ph = phone(root, PH_X, PH_Y, 'CAScope', 'bot', 'C')
-  ph.type(.2, .9, '/withdraw')
-  ph.msg(1.0, 'out', '/withdraw')
-  ph.msg(1.6, 'in', 'withdrawing 1.06 GRAM → 0QBnqw…2jgI · #4', { who: 'CAScope', tag: 'bot' })
-  const L = lens(root, LX, LY - 60, 'RIGHT LENS · LIVE')
-  L.show(0, '17_ape_aped_settled'); L.show(3.0, '19_after_withdraw')
-  const pf = proof(root, LX + 190, LY + 600, 'TON TESTNET · ON-CHAIN', [
-    ['comment', 'CAScope withdraw'], ['amount', '1.0563 GRAM → the wallet that funded it'],
-  ])
-  return t => { ph.update(t); L.update(t); pf(t, 2.4) }
-})
-cap(141.2, 148.5, 'Done? <b>/withdraw</b> sends whatever is left back to the wallet that funded it.')
-
-// 2:28 end card
-scene(148.5, 8, root => {
-  const k = h('div', 'abs', null, root); const kz = kaiju('aped', 14); k.append(kz); k.style.left = (1920 - kz.width) / 2 + 'px'; k.style.top = '110px'
-  const w = h('div', 'abs', null, root); const word = pixelText('CASCOPE', 16); w.append(word); w.style.left = (1920 - word.width) / 2 + 'px'; w.style.top = '410px'
-  const tag = h('div', 'big-line', 'spot it · rug-check it · buy it', root); tag.style.top = '560px'; tag.style.fontSize = '40px'
-  const l2 = h('div', 'big-line', '@CAScopeBot · Even G2 · TON testnet', root); l2.style.top = '640px'; l2.style.fontSize = '28px'; l2.style.color = '#00ff00'
-  const l3 = h('div', 'big-line', 'Even Realities × TVM hackathon · Gram Wallet + Messaging tracks', root); l3.style.top = '700px'; l3.style.fontSize = '24px'; l3.style.color = '#7fbf8d'
   return t => {
-    k.style.transform = `translateY(${-120 * (1 - easeOut(prog(t, 0, .5)))}px)`
-    k.style.opacity = prog(t, 0, .2)
-    w.style.opacity = prog(t, .5, .8); tag.style.opacity = prog(t, 1.0, 1.4); l2.style.opacity = prog(t, 1.5, 1.9); l3.style.opacity = prog(t, 1.9, 2.3)
+    const k = easeOut(prog(t, .12, .6))
+    c.style.opacity = k; c.style.transform = `translateY(${22 * (1 - k)}px)`
   }
 })
-shakes.push([148.95, .3, 10])
+cap(116.4, 122.8, '<b>Testnet only, bounded spend, hold past flags</b> — and zero AI reading your messages.')
+
+// ======================= 13. 2:03.0-2:09.3 /WITHDRAW ROUND-TRIP =======================
+scene(123.0, 6.3, root => {
+  const ph = phone(root, PH_X, PH_Y, 'CAScope', 'bot · DM', 'C')
+  ph.msg(-1, 'in', 'Balance: 1.06 GRAM', { who: 'CAScope', tag: 'bot', time: '11:46', dim: true })
+  ph.type(.15, .75, '/withdraw')
+  ph.msg(.85, 'out', '/withdraw', { time: '11:47' })
+  ph.msg(1.4, 'in', 'withdrawing 1.06 GRAM → 0QBnqw…2jgI · #4', { who: 'CAScope', tag: 'bot', time: '11:47' })
+  ph.recedeAt(2.5)
+
+  const L = lens(root, LX, LY - 86, 'EVEN G2 · 576×288 MONOCHROME · LIVE', 'WITHDRAW')
+  L.show(0, '17_ape_aped_settled'); L.show(2.4, '19_after_withdraw', true)
+  L.hl(2.7, 6.2, 582, 514, 520, 56, 'emptied: bal 0.00 GRAM ✓', 'above')
+  const pf = proof(root, LX + 110, LY + 530, 'TON TESTNET · WITHDRAW', [
+    ['tx event', 'b64da4d5… · testnet.tonviewer.com', 'tx'],
+    ['amount', '1.0563 GRAM → original funding wallet'],
+  ])
+  return t => { ph.update(t); L.update(t); pf(t, 2.0) }
+})
+flashes.push([125.5, .16])
+cap(123.2, 129.1, 'Done? <b>/withdraw</b> sends every remaining GRAM back to the funder.')
+
+// ======================= 14. 2:09.3-2:15.3 END CARD (bouncing kaiju + full Telegram stack) =======================
+scene(129.3, 6.0, root => {
+  const k = h('div', 'abs', null, root); const kz = kaiju('aped', 14); k.append(kz); k.style.left = (1920 - kz.width) / 2 + 'px'; k.style.top = '96px'
+  const w = h('div', 'abs', null, root); const word = pixelText('CASCOPE', 17); w.append(word); w.style.left = (1920 - word.width) / 2 + 'px'; w.style.top = '396px'
+  const tag = h('div', 'big-line', 'spot it  ·  rug-check it  ·  buy it', root); tag.style.top = '554px'; tag.style.fontSize = '40px'; tag.style.fontWeight = '700'
+  const tgStack = h('div', 'big-line', 'Telegram Bot  ·  /watch Groups  ·  /track Wallets  ·  Channel Forwards  ·  Mini App', root)
+  tgStack.style.top = '634px'; tgStack.style.fontSize = '24px'; tgStack.style.color = '#00ff00'; tgStack.style.fontWeight = '600'
+  const l3 = h('div', 'big-line', '@CAScopeBot  ·  Even G2  ·  Track 2 (Gram Wallet) + Track 1 (Messaging)', root)
+  l3.style.top = '692px'; l3.style.fontSize = '22px'; l3.style.color = '#7fbf8d'
+  return t => {
+    const drop = 1 - easeOut(prog(t, 0, .42))
+    const bop = t >= .5 ? (Math.floor((t - .5) * 4.13) % 2 ? -10 : 0) : 0 // 2-frame arcade idle bounce!
+    k.style.transform = `translateY(${-130 * drop + bop}px)`
+    k.style.opacity = prog(t, 0, .18)
+    w.style.opacity = prog(t, .4, .7)
+    tag.style.opacity = prog(t, .85, 1.2)
+    tgStack.style.opacity = prog(t, 1.25, 1.65)
+    l3.style.opacity = prog(t, 1.65, 2.05)
+  }
+})
+shakes.push([129.7, .32, 11])
+flashes.push([129.7, .18])
+
+// Keep the re-creation disclosure visible on every scene with chat panels
+note(3.5, 21.8, 'Telegram scenes re-created from the bot\'s real replies · glasses frames and transactions are real')
+note(34.2, 84.5, 'Telegram scenes re-created from the bot\'s real replies · glasses frames and transactions are real')
+note(123.0, 129.3, 'Telegram scenes re-created from the bot\'s real replies · glasses frames and transactions are real')
 
 window.T_END = T_END
 window.ready = Promise.all([document.fonts.ready, ...window.__imgs.map(i => i.decode().catch(() => null))]).then(() => { seek(0); return T_END })
