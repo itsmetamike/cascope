@@ -479,7 +479,7 @@ scene(3.5, 5.8, root => {
   calls.forEach(([w, b], i) => ph.msg(.15 + i * .52, 'in', b, { who: w, time: `11:4${Math.min(2, Math.floor(i / 4))}` }))
   return t => ph.update(t)
 })
-cap(3.6, 9.2, 'Token calls hit Telegram all day — <b>phone out, paste, squint, miss the move</b>.')
+cap(3.6, 9.2, 'Token calls hit Telegram all day. <b>Phone out, paste, squint, miss the move</b>.')
 
 // ======================= 3. 0:09.3-0:21.8 WATCHED GROUP -> G2 CARD AT t=0:11 =======================
 scene(9.3, 12.5, root => {
@@ -502,7 +502,7 @@ scene(9.3, 12.5, root => {
   return t => { ph.update(t); L.update(t) }
 })
 flashes.push([11.6, .18])
-cap(9.5, 15.0, '<b>/watch</b> in your group — phone stays in your pocket.')
+cap(9.5, 15.0, '<b>/watch</b> in your group. Phone stays in your pocket.')
 cap(15.0, 21.6, 'One second later on G2: <b>chart, liquidity, holders, supply &amp; rug flags</b>.')
 
 // ======================= 4. 0:21.8-0:34.2 DOUBLE-TAP BUY + VERIFIED PROOF =======================
@@ -515,12 +515,12 @@ scene(21.8, 12.4, root => {
   const pf = proof(root, 500, 744, 'TON TESTNET · SIGNED ORDER', [
     ['tx event', '1dc0805d… · testnet.tonviewer.com', 'tx'],
     ['comment', `CAScope BUY $100 NOT ${NOT.slice(0, 12)}…`],
-    ['size', '$100 → 0.10 testnet GRAM · STON.fi swap path built'],
+    ['size', '$100 → 0.10 testnet GRAM · STON.fi route coded'],
   ])
   return t => { L.update(t); c.update(t); pf(t, 4.4) }
 })
 cap(22.0, 27.2, 'Clean token? <b>Double-tap.</b> No phone, no confirm screen.')
-cap(27.2, 34.0, 'Signed on TON testnet — <b>STON.fi swap path built</b> (testnet router down).')
+cap(27.2, 34.0, 'Signed testnet order · <b>STON.fi route coded</b>, testnet router down.')
 
 // ======================= 5. 0:34.2-0:46.4 GRAM WALLET MINI APP TOP-UP =======================
 scene(34.2, 12.2, root => {
@@ -569,7 +569,7 @@ scene(34.2, 12.2, root => {
 })
 flashes.push([43.2, .16])
 cap(34.4, 40.2, '<b>Telegram Mini App</b>: fund a small wallet once over TON Connect.')
-cap(40.2, 46.2, 'Tonkeeper on testnet, <b>Gram Wallet on mainnet</b> — capped at $500/day.')
+cap(40.2, 46.2, 'Tonkeeper on testnet, <b>Gram Wallet on mainnet</b>. Capped at $500/day.')
 
 // ======================= 6. 0:46.4-0:57.0 SOLO WALLET TRACKER (/track) =======================
 scene(46.4, 10.6, root => {
@@ -589,7 +589,7 @@ scene(46.4, 10.6, root => {
 })
 flashes.push([49.8, .18])
 cap(46.6, 51.8, 'No alpha group? <b>/track up to 3 TON mainnet wallets</b> solo.')
-cap(51.8, 56.8, 'DEX buys &amp; sells only — <b>transfers skipped, sells auto-flagged</b>.')
+cap(51.8, 56.8, 'DEX buys &amp; sells only: <b>transfers skipped, sells auto-flagged</b>.')
 
 // ======================= 7. 0:57.0-1:04.0 BURST QUEUE =======================
 scene(57.0, 7.0, root => {
@@ -607,7 +607,7 @@ scene(57.0, 7.0, root => {
   const c2 = chip(root, LX + 680, LY - 102, 'SWIPE › NEXT'); c2.span(5.0, 6.4)
   return t => { ph.update(t); L.update(t); c1.update(t); c2.update(t) }
 })
-cap(57.3, 63.8, 'Bursts <b>queue one card at a time</b> — swipe past $250 for the next.')
+cap(57.3, 63.8, 'Bursts <b>queue one card at a time</b>. Swipe past $250 for the next.')
 
 // ======================= 8. 1:04.0-1:16.0 RUG FLAG GATE ($GTA6) =======================
 scene(64.0, 12.0, root => {
@@ -628,7 +628,7 @@ scene(64.0, 12.0, root => {
 })
 shakes.push([69.95, .28, 7])
 cap(64.3, 69.8, 'Fresh launch: <b>$893 liquidity, 59% top-10, 2 rug flags</b>.')
-cap(69.8, 75.8, 'Double-tap blocked — buying past flags takes a <b>deliberate hold</b>.')
+cap(69.8, 75.8, 'Double-tap blocked. Buying past flags takes a <b>deliberate hold</b>.')
 
 // ======================= 9. 1:16.0-1:24.5 FULL CHART + CHANNEL FORWARD (NO APE SPOILER!) =======================
 scene(76.0, 8.5, root => {
@@ -744,7 +744,7 @@ scene(104.2, 12.0, root => {
     ${box(1200, 195, 290, 175, 'Even Hub App', ['WebView on phone', 'WebSocket in → BLE out'], 'b3')}
     ${box(1570, 195, 280, 175, 'Even G2', ['576×288 green HUD', 'swipe · tap · hold'], 'b4')}
     ${box(70, 565, 360, 170, 'Gram Wallet', ['Funds once via Mini App', 'over TON Connect'], 'b6')}
-    ${box(540, 545, 540, 210, 'W5 Buy Wallet', ['1 isolated wallet per glasses', 'Testnet hot wallet · Mainnet: W5 allowance', 'STON.fi swap built · testnet orders live'], 'b5')}
+    ${box(540, 545, 540, 210, 'W5 Buy Wallet', ['1 isolated wallet per glasses', 'Testnet hot wallet · Mainnet allowance: next', 'STON.fi route coded · testnet orders live'], 'b5')}
     ${box(1200, 565, 390, 170, 'TON Blockchain', ['Mainnet: read-only swaps/facts', 'Testnet: orders &amp; /withdraw'], 'b7')}
     ${arrow('M 430 282 L 532 282', 'a1', 481, 266, 'webhook')}
     ${arrow('M 1080 282 L 1192 282', 'a2', 1136, 266, 'WebSocket')}
@@ -763,7 +763,7 @@ scene(104.2, 12.0, root => {
     else e.style.opacity = prog(t, a, a + .25)
   })
 })
-cap(104.5, 116.0, '<b>Telegram Bot + Mini App</b> → Cloudflare Worker (DO per glasses) → <b>TonAPI, CoinGecko &amp; W5</b>.')
+cap(104.5, 116.0, '<b>Telegram Bot + Mini App</b> → Cloudflare Worker (DO per glasses) → <b>TonAPI &amp; CoinGecko</b>.')
 
 // ======================= 12. 1:56.2-2:03.0 SAFETY HUD =======================
 scene(116.2, 6.8, root => {
@@ -784,7 +784,7 @@ scene(116.2, 6.8, root => {
     c.style.opacity = k; c.style.transform = `translateY(${22 * (1 - k)}px)`
   }
 })
-cap(116.4, 122.8, '<b>Testnet only, bounded spend, hold past flags</b> — and zero AI reading your messages.')
+cap(116.4, 122.8, '<b>Testnet only, bounded spend, hold past flags</b>, and zero AI reading your messages.')
 
 // ======================= 13. 2:03.0-2:09.3 /WITHDRAW ROUND-TRIP =======================
 scene(123.0, 6.3, root => {
