@@ -8,6 +8,12 @@
 
 ![CAScope live card on Even G2](shots/card_clean.png)
 
+### What It Looks Like Inside Even G2 (3D Optical Waveguide POV)
+
+[![CAScope Even G2 3D Optical Waveguide POV](shots/g2_pov_preview.gif)](https://github.com/itsmetamike/cascope/releases/download/v0.1.0/cascope_g2_3d.mp4)
+
+_3D Three.js optical waveguide preview built from real Even Hub simulator captures (click for the [1080p MP4 with audio](https://github.com/itsmetamike/cascope/releases/download/v0.1.0/cascope_g2_3d.mp4))._
+
 ---
 
 ## Try It in 60 Seconds (No API Keys Needed)
