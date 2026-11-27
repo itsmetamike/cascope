@@ -4,9 +4,29 @@
 
 > **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub)
 > **Tracks:** Track 2 · Crypto & DeFi (**Gram Wallet**) · Track 1 · Messaging & News (**Telegram**) · **Best Telegram Integration**
-> **Demo Video:** [Watch on YouTube](https://youtu.be/6_HB59A_Jww) · **Live Bot:** [@CAScopeBot](https://t.me/CAScopeBot)
+> **Demo Video:** [Watch on YouTube](https://youtu.be/6_HB59A_Jww) · **Live Bot:** [@CAScopeBot](https://t.me/CAScopeBot) · **G2 Package:** [Download `cascope.ehpk`](https://github.com/itsmetamike/cascope/releases/latest)
 
 ![CAScope live card on Even G2](shots/card_clean.png)
+
+---
+
+## Try It in 60 Seconds (No API Keys Needed)
+
+The production backend (`https://cascope.brutuslabs.workers.dev`) and [@CAScopeBot](https://t.me/CAScopeBot) are live through judging.
+
+**On Even G2 glasses:**
+1. Download `cascope.ehpk` from the [Latest Release](https://github.com/itsmetamike/cascope/releases/latest) and install it via the Even Realities app.
+2. Open CAScope on your G2 and DM the 6-digit `/pair <code>` to [@CAScopeBot](https://t.me/CAScopeBot).
+3. Paste any TON token address (try `$NOT`: `EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT`), add the bot to a group with `/watch`, or solo-track a mainnet trader with `/track <wallet> whale1`.
+
+**On desktop (Even Hub simulator against the live backend):**
+```bash
+git clone https://github.com/itsmetamike/cascope && cd cascope
+npm install
+VITE_HU_BACKEND=https://cascope.brutuslabs.workers.dev npm run dev:app &
+npm run sim
+```
+Send `/pair <code>` from the simulator lens to [@CAScopeBot](https://t.me/CAScopeBot), paste `$NOT` (`EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT`), and swipe up 3× at `$25` to unlock Ape Mode. To test buys, send `/wallet` in DM to top up your isolated testnet buy wallet over TON Connect.
 
 ---
 
@@ -116,7 +136,7 @@ See [docs/JUDGE_FAQ.md](docs/JUDGE_FAQ.md) for detailed answers to expected tech
 - **Worker E2E (`npm run e2e`):** **43/43 passing** against local `wrangler dev`: pairing, per-device W5 wallets, TON Connect Mini App + manifest, withdraw guards, live TON/EVM cards, buy & flag gates, `/watch`/`/unwatch`, `/track`/`/tracks`/`/untrack`/`/dev/poll-tracks`, ape mode, and reconnect replay.
 - **Live TON Testnet & Mainnet Verification:**
   - TON Connect top-up: `1.00 GRAM` from Tonkeeper testnet (event `f42f4b65…`)
-  - Signed on-chain orders from glasses wallet `0QBPIQ406AlJeQsv9Sua0h4E-gIqC6oshVjSAJZLTDK7ZFpn`: `#0` `$100 NOT` (`1dc0805d…`), `#1` `$25 STON`, `#2` `$25 GTA6`, `#3` `$100 NOT`
+  - Signed on-chain orders from glasses wallet [`0QBPIQ406AlJeQsv9Sua0h4E-gIqC6oshVjSAJZLTDK7ZFpn`](https://testnet.tonviewer.com/0QBPIQ406AlJeQsv9Sua0h4E-gIqC6oshVjSAJZLTDK7ZFpn): `#0` `$100 NOT` (`1dc0805d…`), `#1` `$25 STON`, `#2` `$25 GTA6`, `#3` `$100 NOT`
   - `/withdraw` back to funder: `1.0563 GRAM` (`CAScope withdraw`, event `b64da4d5…`)
   - Live mainnet `/track`: real DeDust/STON.fi sell detected from `whale3` (`UQBleR…qsev`) on `$WOLF`, auto-flagged `wallet sold`
 - **Not yet tested:** Settled swap on STON.fi testnet (router down since Oct 3) and draw timing on physical Even G2 hardware (verified end-to-end on the official Even Hub simulator).
