@@ -5,3 +5,4 @@ dist
 *.log
 *.ehpk
 shots/raw_*.png
+capture/
