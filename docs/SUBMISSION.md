@@ -14,5 +14,5 @@
 
 **Safety:** testnet only, bounded spend (top-up, preset sizes, daily limit, hold for flags), bot only with no AI on messages, and no keys on the phone or glasses.
 
-**Repo:** <add after sign-off>
+**Repo:** https://github.com/itsmetamike/cascope
 **Video:** <add after recording>
