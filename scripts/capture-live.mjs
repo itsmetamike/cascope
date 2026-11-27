@@ -17,7 +17,7 @@ if (!SECRET || !GROUP || !ME.id) throw new Error('missing capture env')
 
 const LIVE = 'https://cascope.brutuslabs.workers.dev'
 const SIM = 'http://127.0.0.1:9898/api'
-const OUT = `${HOME}/Documents/heads-up/capture/shots`
+const OUT = new URL('../capture/shots', import.meta.url).pathname
 mkdirSync(OUT, { recursive: true })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 

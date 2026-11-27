@@ -1,8 +1,8 @@
-# CAScope
+![CAScope: spot it, rug-check it, buy it](shots/hero.png)
 
 **Spot a token call in Telegram, rug-check it on your Even G2, buy with a gesture.**
 
-> **Heads Up: Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub)
+> **Even Realities Hackathon** (Even Realities × TVM Ventures × Daos Hub)
 > **Tracks:** Track 2 · Crypto & DeFi (**Gram Wallet**) · Track 1 · Messaging & News (**Telegram**) · **Best Telegram Integration**
 > **Demo Video:** [Watch on YouTube](https://youtu.be/6_HB59A_Jww) · **Live Bot:** [@CAScopeBot](https://t.me/CAScopeBot) · **G2 Package:** [Download `cascope.ehpk`](https://github.com/itsmetamike/cascope/releases/latest)
 
@@ -211,6 +211,6 @@ shots/    Live simulator lens captures used in this README
 
 ## Built During the Hackathon
 
-Built from scratch during the **Heads Up: Even Realities Hackathon** build week (**Nov 23–29, 2026**). Prior to Nov 23, only the concept and a throwaway API research prototype existed.
+Built from scratch during the **Even Realities Hackathon** build week (**Nov 23–29, 2026**). Prior to Nov 23, only the concept and a throwaway API research prototype existed.
 
 **Open-source libraries & APIs used:** `@evenrealities/even_hub_sdk`, `@ton/core`, `@ton/ton`, `@ton/crypto`, `@ston-fi/sdk`, `@tonconnect/ui`, Cloudflare Workers / Durable Objects, TonAPI, CoinGecko / GeckoTerminal on-chain APIs, Vite, Wrangler, Vitest.
