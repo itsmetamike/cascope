@@ -28,6 +28,8 @@ npm run sim
 ```
 Send `/pair <code>` from the simulator lens to [@CAScopeBot](https://t.me/CAScopeBot), paste `$NOT` (`EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT`), and swipe up 3× at `$25` to unlock Ape Mode. To test buys, send `/wallet` in DM to top up your isolated testnet buy wallet over TON Connect.
 
+**Testnet funding:** Gram Wallet in Telegram is mainnet only. Use Tonkeeper switched to testnet, get free test GRAM from [@testgiver_ton_bot](https://t.me/testgiver_ton_bot), then send `/wallet` and connect Tonkeeper. 0.5 GRAM covers several buys.
+
 ---
 
 ## The Problem
