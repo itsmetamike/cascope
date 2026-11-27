@@ -1,5 +1,6 @@
 // Telegram bot: commands plus CA routing.
-//   DM:    /start, /pair <code>, /wallet (/topup), /withdraw [address], or any text with a CA
+//   DM:    /start, /pair <code>, /wallet (/topup), /withdraw [address],
+//          /track <wallet> [label], /tracks, /untrack <wallet|label|all>, or any text with a CA
 //          (/ape [on|off] is an undocumented backup for the hidden ape mode gesture)
 //   group: /watch, /unwatch (by a paired user), then any CA posted there reaches their glasses
 import { findCAs, fmtGram, shortAddr } from '@hu/shared'
@@ -8,7 +9,7 @@ import { reply, isGroupAdmin, textOf, displayName, seenIn, type TgMessage, type 
 
 const MAX_CAS_PER_MESSAGE = 3
 const NOT_PAIRED = 'Not paired yet. Open CAScope on your G2 and send /pair <code>.'
-const START = 'CAScope puts any contract address on your Even G2.\n\n1. Open the app on your glasses\n2. Send /pair <code> shown there\n3. Forward or paste a CA here, or add me to a group you admin and send /watch'
+const START = 'CAScope puts any contract address on your Even G2.\n\n1. Open the app on your glasses\n2. Send /pair <code> shown there\n3. Forward or paste a CA here, add me to a group you admin and send /watch, or /track <wallet> [label] to follow a TON trader'
 
 export async function handleUpdate(env: Env, update: TgUpdate): Promise<void> {
   const m = update.message ?? update.channel_post
@@ -42,6 +43,29 @@ async function dmCommand(env: Env, m: TgMessage, text: string): Promise<boolean>
     const on = await deviceHub(env, deviceId).setApe(ape[1] ? ape[1].toLowerCase() === 'on' : undefined)
     await reply(env, chat, on ? 'Ape mode on. The monster rides your cards.' : 'Ape mode off. Plain charts.')
     return true
+  }
+
+  const track = text.match(/^\/(tracks|track|untrack)\b(?:\s+([\s\S]+))?$/i)
+  if (track) {
+    const deviceId = await dir.deviceOf(from.id)
+    if (!deviceId) return reply(env, chat, NOT_PAIRED).then(() => true)
+    const hub = deviceHub(env, deviceId)
+    const cmd = track[1].toLowerCase()
+    const arg = (track[2] ?? '').trim()
+    if (cmd === 'tracks' || (cmd === 'track' && !arg)) {
+      const list = await hub.listTracked()
+      if (list.length === 0) {
+        return reply(env, chat, 'Not tracking any wallets yet.\nSend /track <TON wallet> [label] to get buys & sells on your glasses (up to 3 wallets).').then(() => true)
+      }
+      const lines = list.map((w, i) => `${i + 1}. ${w.label} (${shortAddr(w.address)})`).join('\n')
+      return reply(env, chat, `Tracked wallets (${list.length}/3):\n${lines}\n\nRemove with /untrack <label or address>`).then(() => true)
+    }
+    if (cmd === 'untrack') {
+      if (!arg) return reply(env, chat, 'Usage: /untrack <label, address, or all>').then(() => true)
+      return reply(env, chat, await hub.untrackWallet(arg)).then(() => true)
+    }
+    const [addr, ...rest] = arg.split(/\s+/)
+    return reply(env, chat, await hub.trackWallet(addr, rest.join(' ') || undefined)).then(() => true)
   }
 
   const wallet = text.match(/^\/(wallet|topup|withdraw)\b\s*(\S+)?/)

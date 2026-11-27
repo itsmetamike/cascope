@@ -211,6 +211,22 @@ if (want('forward')) { // 1:32 channel forward to the bot
   await shot('18_forward_card')
 }
 
+if (steps.includes('track')) { // live tracked-wallet swap capture (read-only mainnet, no funds needed)
+  const wallet = process.env.TRACK_WALLET
+  const label = process.env.TRACK_LABEL ?? 'whale1'
+  if (!wallet) throw new Error('set TRACK_WALLET=<mainnet TON address>')
+  log('tracking', label, wallet)
+  await dm('/ape off'); await sleep(1500)
+  await syncCursor()
+  await dm(`/track ${wallet} ${label}`)
+  log('waiting up to 180s for a real DEX swap (buy or sell) from', label)
+  const drawn = await waitFor(/card \$\S+ drawn/, 180000)
+  log('tracked card:', drawn)
+  await sleep(1200)
+  await shot('20_tracked_wallet')
+  await dm(`/untrack ${label}`)
+}
+
 if (want('withdraw')) { // 2:21 everything back to the funder (Tonkeeper)
   await sleep(12000)
   await dm('/withdraw')

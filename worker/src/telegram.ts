@@ -77,6 +77,9 @@ export async function setupBot(env: Env, base: string) {
     commands: [
       { command: 'start', description: 'How CAScope works' },
       { command: 'pair', description: 'Pair your G2: /pair 123456' },
+      { command: 'track', description: 'Track a TON wallet: /track <addr> [label]' },
+      { command: 'tracks', description: 'List tracked TON wallets' },
+      { command: 'untrack', description: 'Stop tracking a wallet' },
       { command: 'wallet', description: 'Glasses buy wallet and Gram Wallet top-up' },
       { command: 'withdraw', description: 'Send the buy wallet balance back' },
     ],

@@ -66,6 +66,13 @@ export default {
         await handleUpdate({ ...env, outbox }, (await req.json()) as TgUpdate)
         return json({ ok: true, replies: outbox })
       }
+      case '/dev/poll-tracks': {
+        if (req.method !== 'POST' || env.DEV_MODE !== '1') break
+        const id = new URL(req.url).searchParams.get('device')
+        if (!isDeviceId(id)) return text('bad device', 400)
+        const emitted = await deviceHub(env, id).pollTrackedWallets()
+        return json({ ok: true, emitted })
+      }
     }
     if (path.startsWith('/topup')) return topup(req, env, path)
     return text('not found', 404)

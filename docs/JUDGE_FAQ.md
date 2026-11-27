@@ -15,7 +15,7 @@ The goal is that custody stays with the user and the glasses get a capped allowa
 Toncoin was renamed GRAM in June 2026; the chain is still TON. On testnet we scale sizes down: $1 = 0.001 testnet GRAM (`DEMO_GRAM_PER_USD`), so a $100 order is 0.1 GRAM. The card shows it next to the balance: `bal 1.59 GRAM · $100=0.10`.
 
 **/watch only works in groups you admin. Isn't that limiting?**
-Bots can only read groups they've been added to; that's Telegram's rule, and we don't use user-account sessions. Private trading groups add the bot once and get zero-touch cards. For channels you don't run, forwarding the call to the bot takes one tap. Channel admins and call groups are also the natural distribution partners.
+Bots can only read groups they've been added to; that's Telegram's rule, and we don't use user-account sessions. Private trading groups add the bot once and get zero-touch cards; channels you don't run take a one-tap forward; and solo users with no group can use `/track <wallet> [label]` to watch up to 3 TON mainnet wallets directly (polled every 60s on TonAPI for DEX buys & sells ≥5 TON, skipping noisy transfers and auto-flagging sells so you never double-tap buy into a dump). Channel admins and call groups are also the natural distribution partners.
 
 **Doesn't top-10 holders flag every token with a DEX pool?**
 No. Only wallets count: DEX pools, vaults and other contracts among the top 20 holders are skipped. Exchange hot wallets are wallets too, so a token held mostly on exchanges can still read high (NOT shows 47% against a 50% limit).

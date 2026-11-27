@@ -42,7 +42,9 @@ Telegram ──forward / paste CA──▶ @CAScopeBot ──webhook──▶ Cl
 | Hold ≥ 0.7 s | buy past flags, on purpose |
 | Tap | full-screen 48-candle chart |
 
-**Rug flags:** mint still on, top 10 > 50%, admin holds > 10%, liquidity < $5K, pool < 10 min old, < 50 holders, ticker copied from a known token, no market data.
+**Rug flags:** mint still on, top 10 > 50%, admin holds > 10%, liquidity < $5K, pool < 10 min old, < 50 holders, ticker copied from a known token, no market data, or `wallet sold` (automatically attached when a tracked wallet sells a token, so double-tap buy is blocked on an exit).
+
+**Wallet tracking (solo mode):** DM `/track <TON wallet> [label]` to watch up to 3 TON mainnet wallets (read-only, polled every 60s via TonAPI). Real DEX buys and sells above the noise floor (≥5 TON / ≥$20 USDT) flow straight through the card, rug-check and queue pipeline (`seen 1x · whale1 bought` / `whale1 sold`), while transfers and dust swaps are skipped. Manage with `/tracks` and `/untrack <label|address|all>`.
 
 **Ape mode** (hidden, off by default): on a card, swipe up three more times once you're at $25, within 2 seconds. A pixel kaiju moves onto the chart and reacts to the rug check, with a verdict stamp and a DESTRUCTION meter. The same gesture switches it off. Swiping up at $25 does nothing else, so it can't trigger a buy or happen by accident.
 

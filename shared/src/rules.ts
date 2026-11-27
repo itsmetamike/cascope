@@ -5,6 +5,7 @@ import type { TokenFacts } from './token'
 export type FlagCode =
   | 'NO_DATA' | 'MINTABLE' | 'TOP10_HIGH' | 'DEV_HIGH'
   | 'LOW_LIQ' | 'TOO_NEW' | 'FEW_HOLDERS' | 'CLONE_TICKER'
+  | 'WALLET_SOLD'
 export interface Flag { code: FlagCode; label: string }
 
 export const LIMITS = {

@@ -131,7 +131,23 @@ await tg(group, caller, `again ${PEPE}`)
 await sleep(4000)
 check(!g.inbox.some(m => m.type === 'card'), 'no cards after /unwatch')
 
-// 6. ape mode: the hidden glasses gesture sends set_ape; /ape in the bot is the backup
+// 6. wallet tracking (/track, /tracks, /untrack)
+check(/Not tracking any wallets/.test(await dm('/tracks')), '/tracks starts empty')
+check(/not a valid TON address/.test(await dm('/track not-an-addr')), '/track refuses bad TON address')
+const t1 = await dm(`/track ${CA} whale1`)
+check(/Tracking whale1/.test(t1) && /buys & sells/.test(t1), '/track accepts valid TON wallet with label')
+check(/whale1/.test(await dm('/tracks')), '/tracks lists tracked wallet')
+const t1u = await dm(`/track ${CA} alpha`)
+check(/Updated label for alpha/.test(t1u), '/track updates label for existing wallet')
+await dm(`/track EQCvxJy4eG8hyHBFsZ7eePxrRsUQSFE_jpptRAYBmcG_DOGS w2`)
+await dm(`/track EQA2kCVNwVsil2EM2mB0SkXytxCqQjS4mttjDpnXmwG9T6bO w3`)
+check(/Limit is 3/.test(await dm(`/track EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs w4`)), '/track enforces 3-wallet limit')
+check((await fetch(`${BASE}/dev/poll-tracks?device=${deviceId}`, { method: 'POST' })).ok, '/dev/poll-tracks runs cleanly')
+check(/Stopped tracking alpha/.test(await dm('/untrack alpha')), '/untrack removes by label')
+check(/Stopped tracking all 2/.test(await dm('/untrack all')), '/untrack all clears remaining wallets')
+check(/Not tracking any wallets/.test(await dm('/tracks')), '/tracks empty after /untrack all')
+
+// 7. ape mode: the hidden glasses gesture sends set_ape; /ape in the bot is the backup
 g.send({ type: 'set_ape', ape: true })
 check((await g.next('settings')).ape === true, 'glasses gesture switches ape mode on')
 
