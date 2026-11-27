@@ -4,7 +4,8 @@
 // balance and the funder from the chain itself.
 import icon from '../assets/icon.png'
 
-export const PRESETS_GRAM = [0.5, 1, 1.5] // testnet sizing: $1 = 0.001 GRAM, so 1 GRAM covers ten $100 orders
+export const PRESETS_GRAM = [0.5, 1, 1.5]
+export const CUSTOM_GRAM = { min: 0.05, max: 10 } // any amount in this range can be typed in // testnet sizing: $1 = 0.001 GRAM, so 1 GRAM covers ten $100 orders
 
 export const iconResponse = () =>
   new Response(icon, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' } })
@@ -27,10 +28,15 @@ button{font:inherit;color:var(--fg);background:#000;border:1px solid var(--line)
 button.on{border-color:var(--acc);color:var(--acc)}
 #send{width:100%;background:var(--acc);color:#000;border:0;font-weight:700}
 button:disabled{opacity:.4}
-#note{min-height:22px;margin-top:10px;color:var(--dim)}`
+#note{min-height:22px;margin-top:10px;color:var(--dim)}
+#connect{display:flex;justify-content:center;margin-bottom:12px}
+.custom{display:flex;gap:8px;align-items:center;margin-top:8px}
+.custom input{flex:1;min-width:0;font:inherit;color:var(--fg);background:#000;border:1px solid var(--line);border-radius:10px;padding:12px}
+.custom input.on{border-color:var(--acc);color:var(--acc)}
+.custom span{color:var(--dim)}`
 
 export function topupPage(origin: string, token: string): string {
-  const cfg = JSON.stringify({ origin, token, presets: PRESETS_GRAM })
+  const cfg = JSON.stringify({ origin, token, presets: PRESETS_GRAM, custom: CUSTOM_GRAM })
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fund your glasses</title>
@@ -40,8 +46,9 @@ export function topupPage(origin: string, token: string): string {
 <h1>Fund your glasses</h1>
 <p class="lead">One transfer from Gram Wallet. The glasses can only spend what you send here, and /withdraw in the bot sends back whatever is left.</p>
 <div class="panel"><div class="label">Buy wallet balance</div><div class="big" id="bal">…</div><div class="addr" id="addr"></div></div>
-<div class="panel"><div class="label">Amount (testnet GRAM)</div><div class="sizes" id="sizes"></div></div>
-<div id="connect" style="margin-bottom:12px"></div>
+<div class="panel"><div class="label">Amount (testnet GRAM)</div><div class="sizes" id="sizes"></div>
+<div class="custom"><input id="amt" type="number" inputmode="decimal" step="any" placeholder="or type an amount"><span>GRAM</span></div></div>
+<div id="connect"></div>
 <button id="send" disabled>Connect a wallet first</button>
 <div id="note"></div>
 <script>
@@ -55,8 +62,22 @@ for (const a of CFG.presets) {
   const b = document.createElement('button')
   b.textContent = a + ' GRAM'
   b.className = a === amount ? 'on' : ''
-  b.onclick = () => { amount = a; for (const x of el('sizes').children) x.className = x === b ? 'on' : '' }
+  b.onclick = () => { amount = a; el('amt').value = ''; el('amt').className = ''; mark(b); label() }
   el('sizes').append(b)
+}
+function mark(on) { for (const x of el('sizes').children) x.className = x === on ? 'on' : '' }
+const okAmount = a => a >= CFG.custom.min && a <= CFG.custom.max
+el('amt').oninput = () => {
+  const v = parseFloat(el('amt').value.replace(',', '.'))
+  if (!el('amt').value) { amount = CFG.presets[1]; el('amt').className = ''; mark(el('sizes').children[1]) }
+  else { amount = v; el('amt').className = 'on'; mark(null) }
+  label()
+}
+function label() {
+  if (!tc?.connected) { el('send').disabled = true; el('send').textContent = 'Connect a wallet first'; return }
+  const ok = okAmount(amount)
+  el('send').disabled = !ok
+  el('send').textContent = ok ? 'Send ' + amount + ' GRAM to glasses' : 'Enter ' + CFG.custom.min + ' to ' + CFG.custom.max + ' GRAM'
 }
 
 async function refresh() {
@@ -69,10 +90,10 @@ async function refresh() {
 }
 
 const tc = new TON_CONNECT_UI.TonConnectUI({ manifestUrl: CFG.origin + '/tonconnect-manifest.json', buttonRootId: 'connect' })
-tc.onStatusChange(w => { el('send').disabled = !w; el('send').textContent = w ? 'Send to glasses' : 'Connect a wallet first' })
+tc.onStatusChange(() => label())
 
 el('send').onclick = async () => {
-  if (!wallet) return
+  if (!wallet || !okAmount(amount)) return
   el('send').disabled = true
   el('note').textContent = 'confirm in your wallet…'
   try {
@@ -91,7 +112,7 @@ el('send').onclick = async () => {
   } catch (e) {
     el('note').textContent = 'cancelled'
   }
-  el('send').disabled = false
+  label()
 }
 refresh()
 </script></body></html>`
