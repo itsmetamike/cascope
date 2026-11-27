@@ -13,11 +13,14 @@ export class Directory extends DurableObject<Env> {
   private get kv() { return this.ctx.storage }
 
   async issueCode(deviceId: string): Promise<string> {
+    const old = await this.kv.get<string>(`code-of:${deviceId}`) // a new code retires the last one
+    if (old) await this.kv.delete(`code:${old}`)
     for (let i = 0; i < 20; i++) {
       const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000))
       const existing = await this.kv.get<PairCode>(`code:${code}`)
       if (!existing || existing.expires < Date.now()) {
         await this.kv.put(`code:${code}`, { deviceId, expires: Date.now() + CODE_TTL_MS } satisfies PairCode)
+        await this.kv.put(`code-of:${deviceId}`, code)
         return code
       }
     }
@@ -29,6 +32,7 @@ export class Directory extends DurableObject<Env> {
     const rec = await this.kv.get<PairCode>(`code:${code}`)
     if (!rec) return null
     await this.kv.delete(`code:${code}`)
+    await this.kv.delete(`code-of:${rec.deviceId}`)
     if (rec.expires < Date.now()) return null
     await this.kv.put(`user:${tgUserId}`, rec.deviceId)
     return rec.deviceId

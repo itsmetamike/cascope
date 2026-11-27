@@ -37,14 +37,24 @@ export async function sendBoc(env: ToncenterEnv, bocBase64: string): Promise<voi
   await call(env, 'sendBoc', { boc: bocBase64 })
 }
 
-/** Sender of the newest incoming transfer that carried value, read from the chain. */
+/** Who funded the wallet, read from the chain: the sender with the most value across the last 20
+ *  transfers in. The wallet itself is skipped (testnet buy orders are transfers to itself), and
+ *  summing by value means a stranger's dust can't redirect /withdraw. */
 export async function lastFunder(env: ToncenterEnv, address: string): Promise<string | null> {
   const txs = await call<any[]>(env, `getTransactions?address=${address}&limit=20`)
+  const self = Address.parse(address)
+  const sums = new Map<string, bigint>()
   for (const tx of txs) {
     const from = tx?.in_msg?.source
-    if (from && BigInt(tx?.in_msg?.value ?? '0') > 0n) {
-      return Address.parse(from).toString({ testOnly: true, bounceable: false })
-    }
+    const value = BigInt(tx?.in_msg?.value ?? '0')
+    if (!from || value <= 0n) continue
+    const a = Address.parse(from)
+    if (a.equals(self)) continue
+    const key = a.toString({ testOnly: true, bounceable: false })
+    sums.set(key, (sums.get(key) ?? 0n) + value)
   }
-  return null
+  let best: string | null = null
+  let top = 0n
+  for (const [key, value] of sums) if (value > top) { best = key; top = value }
+  return best
 }

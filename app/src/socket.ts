@@ -25,8 +25,11 @@ export function connect(url: string, onMessage: (m: ServerMsg) => void, events: 
     }
   }
 
-  const send = (m: ClientMsg) => {
-    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(m))
+  /** False when the socket is down and the message was not sent. */
+  const send = (m: ClientMsg): boolean => {
+    if (ws?.readyState !== WebSocket.OPEN) return false
+    ws.send(JSON.stringify(m))
+    return true
   }
 
   setInterval(() => {

@@ -10,11 +10,19 @@ export interface TgMessage {
   chat: TgChat
   text?: string
   caption?: string
-  forward_origin?: { type: string; chat?: { title?: string }; sender_user?: { username?: string } }
+  forward_origin?: { type: string; chat?: { title?: string }; sender_chat?: { title?: string }; sender_user?: { username?: string } }
 }
 export interface TgUpdate { update_id: number; message?: TgMessage; channel_post?: TgMessage }
 
 export interface LinkButton { text: string; url: string }
+
+/** Group creator or admin. With no bot token (local dev) everyone counts. */
+export async function isGroupAdmin(env: Env, chatId: number, userId: number): Promise<boolean> {
+  if (!env.TG_BOT_TOKEN) return true
+  const res = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/getChatMember?chat_id=${chatId}&user_id=${userId}`)
+  const j = (await res.json().catch(() => null)) as { result?: { status?: string } } | null
+  return j?.result?.status === 'creator' || j?.result?.status === 'administrator'
+}
 
 export async function reply(env: Env, chatId: number, body: string, button?: LinkButton): Promise<void> {
   env.outbox?.push(button ? `${body}\n[${button.text}](${button.url})` : body)
@@ -45,6 +53,7 @@ export const displayName = (u: TgUser) => (u.username ? '@' + u.username : u.fir
 export function seenIn(m: TgMessage): string {
   const o = m.forward_origin
   if (o?.chat?.title) return o.chat.title
+  if (o?.sender_chat?.title) return o.sender_chat.title
   if (o?.sender_user?.username) return '@' + o.sender_user.username
   return m.chat.type === 'private' ? 'you' : m.chat.title ?? 'group'
 }

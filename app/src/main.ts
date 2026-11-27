@@ -42,6 +42,7 @@ const state = {
   selected: 1,          // index into BUY_SIZES_USD, starts on $100
   result: '',
   buying: false,
+  buyStarted: 0,
   holdSince: 0,
   wallet: null as BuyWallet | null,
   tgUser: '',
@@ -175,7 +176,20 @@ function buy(confirmFlags: boolean) {
   state.pendingSize = BUY_SIZES_USD[state.selected]
   state.result = `buying $${BUY_SIZES_USD[state.selected]} $${c.facts.symbol}…`
   refreshActions()
-  socket.send({ type: 'buy', cardId: c.id, sizeUsd: BUY_SIZES_USD[state.selected] as BuySize, confirmFlags })
+  if (!socket.send({ type: 'buy', cardId: c.id, sizeUsd: BUY_SIZES_USD[state.selected] as BuySize, confirmFlags })) {
+    return buyFailed('x offline, reconnecting: try again')
+  }
+  const started = state.buyStarted = Date.now()
+  setTimeout(() => { if (state.buying && state.buyStarted === started) buyFailed('x no answer: check /wallet before retrying') }, BUY_TIMEOUT_MS)
+}
+
+const BUY_TIMEOUT_MS = 30_000
+function buyFailed(text: string) {
+  state.buying = false
+  state.pendingSize = 0
+  state.result = text
+  refreshActions()
+  setTimeout(() => { if (state.result === text) { state.result = ''; refreshActions() } }, RESULT_MS)
 }
 
 async function swipe(dir: -1 | 1) {
@@ -237,8 +251,11 @@ async function deviceId(): Promise<string> {
 
 await status('CAScope\n\nconnecting…')
 const id = await deviceId()
-log('device', id)
+log('device', id.slice(0, 4) + '…')
 const socket = connect(`${BACKEND.replace(/^http/, 'ws')}/ws?device=${id}`, m => { onMessage(m) }, {
   log,
-  onDrop: () => { if (!state.card) status('CAScope\n\nreconnecting…') },
+  onDrop: () => {
+    if (state.buying) buyFailed('x connection dropped: check /wallet before retrying')
+    if (!state.card) status('CAScope\n\nreconnecting…')
+  },
 })

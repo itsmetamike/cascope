@@ -4,7 +4,7 @@
 //   group: /watch, /unwatch (by a paired user), then any CA posted there reaches their glasses
 import { findCAs, fmtGram, shortAddr } from '@hu/shared'
 import { deviceHub, directory, publicUrl, type Env } from './env'
-import { reply, textOf, displayName, seenIn, type TgMessage, type TgUpdate } from './telegram'
+import { reply, isGroupAdmin, textOf, displayName, seenIn, type TgMessage, type TgUpdate } from './telegram'
 
 const MAX_CAS_PER_MESSAGE = 3
 const NOT_PAIRED = 'Not paired yet. Open CAScope on your G2 and send /pair <code>.'
@@ -69,7 +69,9 @@ async function groupCommand(env: Env, m: TgMessage, text: string): Promise<boole
   if (!cmd || !m.from) return false
   const deviceId = await directory(env).deviceOf(m.from.id)
   if (!deviceId) return reply(env, m.chat.id, 'DM me first to pair your glasses.').then(() => true)
+  if (!(await isGroupAdmin(env, m.chat.id, m.from.id))) return reply(env, m.chat.id, 'Only group admins can /watch a group.').then(() => true)
   await directory(env).setWatching(m.chat.id, deviceId, cmd[1] === 'watch')
+  await reply(env, m.chat.id, cmd[1] === 'watch' ? 'Watching this group. Token calls go straight to your glasses.' : 'Stopped watching this group.')
   return true
 }
 

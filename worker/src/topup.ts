@@ -107,7 +107,8 @@ el('send').onclick = async () => {
     const before = wallet.balance
     for (let i = 0; i < 24; i++) {
       await new Promise(r => setTimeout(r, 5000))
-      if ((await refresh()) !== before) { el('note').textContent = 'funded ✓ your glasses have it'; break }
+      const now = await refresh()
+      if (typeof now === 'number' && now !== before) { el('note').textContent = 'funded ✓ your glasses have it'; break }
     }
   } catch (e) {
     el('note').textContent = 'cancelled'

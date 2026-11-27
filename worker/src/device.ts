@@ -9,6 +9,7 @@ import { buyWallet, buy, withdrawAll, balance, lastFunder, nanoToGram, type BuyW
 const MAX_CARDS = 20
 const POLL_EVERY_MS = 5000
 const POLL_TIMES = 12 // ~1 min of balance watching after a top-up, buy or withdraw
+const SEND_GAP_MS = 12_000 // a second transfer before the first lands would reuse its seqno and be dropped
 
 interface Watch { left: number; last: number | null }
 
@@ -84,14 +85,16 @@ export class DeviceHub extends DurableObject<Env> {
     const card = (await this.cards()).find(c => c.id === msg.cardId)
     const verdict = checkBuy(card, msg, await this.ctx.storage.get<DailySpend>('spend'), numVar(this.env.DAILY_CAP_USD, 500))
     if (!verdict.ok) return { ok: false, text: verdict.text }
+    if (!this.claimSend()) return { ok: false, text: 'last order still landing, try again' }
     try {
       const r = await buy(this.env, await this.key(), { symbol: card!.facts.symbol, address: card!.facts.address, sizeUsd: msg.sizeUsd })
       if (r.ok) {
         await this.ctx.storage.put('spend', verdict.spend)
         if (r.tx) await this.watchBalance()
-      }
+      } else this.sendingUntil = 0
       return r
     } catch (e) {
+      this.sendingUntil = 0
       return { ok: false, text: 'buy failed: ' + String((e as Error).message).slice(0, 60) }
     }
   }
@@ -140,16 +143,27 @@ export class DeviceHub extends DurableObject<Env> {
     return { address: k.address, balance: bal, funder }
   }
 
+  private sendingUntil = 0
+  /** Claimed synchronously, before any await, so two buys racing in the same instance can't both pass. */
+  private claimSend(): boolean {
+    const now = Date.now()
+    if (now < this.sendingUntil) return false
+    this.sendingUntil = now + SEND_GAP_MS
+    return true
+  }
+
   async withdraw(to?: string): Promise<string> {
-    const r = await withdrawAll(this.env, await this.key(), to)
+    if (!this.claimSend()) return 'The last transfer is still landing. Try /withdraw again in a few seconds.'
+    const r = await withdrawAll(this.env, await this.key(), to).catch(e => ({ ok: false, text: 'withdraw failed: ' + String((e as Error).message).slice(0, 60) }))
     if (r.ok) await this.watchBalance()
+    else this.sendingUntil = 0
     return r.text
   }
 
   // ---------- balance watch: poll the chain for ~1 min and push changes ----------
   private async pushBalance(): Promise<BuyWallet | null> {
     const w = await this.wallet(false)
-    if (w) this.broadcast({ type: 'wallet', wallet: w })
+    if (w && w.balance != null) this.broadcast({ type: 'wallet', wallet: w }) // rate limited: keep the last good number
     return w
   }
 
@@ -163,7 +177,7 @@ export class DeviceHub extends DurableObject<Env> {
     const watch = await this.ctx.storage.get<Watch>('watch')
     if (!watch) return
     const w = await this.pushBalance().catch(() => null)
-    if ((w && w.balance !== watch.last) || --watch.left <= 0) {
+    if ((w && w.balance != null && w.balance !== watch.last) || --watch.left <= 0) {
       await this.ctx.storage.delete('watch')
       return
     }

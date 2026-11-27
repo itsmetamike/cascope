@@ -6,7 +6,7 @@ import { Address } from '@ton/core'
 export type Chain = 'ton' | 'sol' | 'evm'
 export interface FoundCA { chain: Chain; address: string; raw: string }
 
-const TON_FRIENDLY = /\b[EUk0]Q[A-Za-z0-9_\-+/]{46}\b/g
+const TON_FRIENDLY = /(?<![A-Za-z0-9_+/-])[EUk0]Q[A-Za-z0-9_\-+/]{46}(?![A-Za-z0-9_+/-])/g
 const TON_RAW = /\b-?[01]:[0-9a-fA-F]{64}\b/g
 const EVM = /\b0x[0-9a-fA-F]{40}\b/g
 const BASE58 = /\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/g
